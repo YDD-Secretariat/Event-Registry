@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node server.js",
-    "start": "node server.js",
+    "dev": "node dev-server.js",
+    "start": "node dev-server.js",
     "xlsx:import": "node tools/xlsx-sync.mjs import",
     "xlsx:export": "node tools/xlsx-sync.mjs export"
   },
