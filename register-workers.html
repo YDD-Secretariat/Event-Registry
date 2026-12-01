@@ -216,7 +216,7 @@ Registry.ready.then(() => {
           <div class="recent-item">
             <div>
               <div class="rname">${Registry.esc(Registry.labels.worker)}</div>
-              <div class="rmeta">👨 M:${male} &nbsp;|&nbsp; 👩 F:${female} ${m.Station ? `· ${m.Station}` : ''}</div>
+              <div class="rmeta">👨 M:${male} &nbsp;|&nbsp; 👩 F:${female} ${m.Station ? `· ${Registry.esc(m.Station)}` : ''}</div>
             </div>
             <div class="count-badge">${tot} Total</div>
           </div>

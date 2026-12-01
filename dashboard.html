@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Live Dashboard</title>
 <style>
-  :root{--accent:#4f46e5;--accent-light:#818cf8;--bg:#0b1220;--card:#111a2e;--card-alt:#162238;--border:#1e293b;--text:#e2e8f0;--muted:#94a3b8;}
+  :root{--accent:#4f46e5;--accent-light:#818cf8;--bg:#f8fafc;--card:#ffffff;--card-alt:#f1f5f9;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;}
   *{box-sizing:border-box;}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
     background:var(--bg);color:var(--text);
     padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
   
-  header{padding:16px 20px 10px;text-align:center;border-bottom:1px solid var(--border);
+  header{padding:16px 20px 10px;text-align:center;background:linear-gradient(135deg,#4f46e5,#4338ca);color:#fff;
     display:flex;flex-direction:column;align-items:center;position:relative;}
   header h1{margin:0;font-size:1.35rem;display:flex;align-items:center;justify-content:center;gap:8px;}
-  header p{color:var(--muted);margin:4px 0 0;font-size:0.85rem;}
+  header p{color:#c7d2fe;margin:4px 0 0;font-size:0.85rem;}
   #liveDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;
     animation:pulse 1.6s infinite;}
   @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.3;transform:scale(0.85);}}
 
-  .quick-nav{background:#111a2e;border-bottom:1px solid var(--border);padding:8px 16px;display:flex;gap:8px;
+  .quick-nav{background:#e0e7ff;border-bottom:1px solid var(--border);padding:8px 16px;display:flex;gap:8px;
     justify-content:center;overflow-x:auto;white-space:nowrap;font-size:0.8rem;}
-  .quick-nav a{color:var(--muted);text-decoration:none;font-weight:600;padding:5px 12px;border-radius:12px;background:#1e293b;transition:all 0.15s;}
-  .quick-nav a:hover{color:#fff;}
+  .quick-nav a{color:var(--muted);text-decoration:none;font-weight:600;padding:5px 12px;border-radius:12px;background:#fff;transition:all 0.15s;}
+  .quick-nav a:hover{color:var(--accent);}
   .quick-nav a.active{background:var(--accent);color:#fff;}
 
   main{max-width:1080px;margin:0 auto;padding:16px 16px 80px;}
@@ -42,7 +42,7 @@
   .grand-mini .lbl{font-size:0.72rem;color:#c7d2fe;text-transform:uppercase;font-weight:600;margin-top:2px;}
 
   /* Gender bar */
-  .gender-bar{display:flex;height:16px;border-radius:10px;overflow:hidden;background:#1e293b;border:1px solid rgba(255,255,255,0.15);}
+  .gender-bar{display:flex;height:16px;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,0.15);}
   .gender-bar .male{background:#38bdf8;transition:width 0.4s ease;}
   .gender-bar .female{background:#f472b6;transition:width 0.4s ease;}
   .gender-legend{display:flex;justify-content:space-between;font-size:0.8rem;color:#e0e7ff;margin-top:6px;font-weight:600;}
@@ -50,21 +50,21 @@
   /* Action buttons */
   .export-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:20px;}
   .export-group{display:flex;gap:8px;flex-wrap:wrap;}
-  .btn-action{background:var(--card);border:1px solid var(--border);color:#e2e8f0;font-size:0.8rem;font-weight:600;
+  .btn-action{background:var(--card);border:1px solid var(--border);color:var(--text);font-size:0.8rem;font-weight:600;
     padding:8px 14px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s;}
-  .btn-action:hover{background:#1e293b;border-color:#475569;}
-  .btn-action.primary{background:#1e1b4b;border-color:var(--accent);color:#a5b4fc;}
+  .btn-action:hover{background:#eef2ff;border-color:#a5b4fc;}
+  .btn-action.primary{background:#eef2ff;border-color:var(--accent);color:#4338ca;}
   .btn-action.primary:hover{background:var(--accent);color:#fff;}
 
   /* Category grids */
   .stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px;}
   @media(min-width:640px){.stats-grid{grid-template-columns:repeat(4,1fr);}}
   .stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;text-align:center;}
-  .stat-card .value{font-size:1.7rem;font-weight:800;color:#fff;}
+  .stat-card .value{font-size:1.7rem;font-weight:800;color:var(--text);}
   .stat-card .label{color:var(--muted);font-size:0.75rem;margin-top:4px;text-transform:uppercase;letter-spacing:0.03em;}
-  .stat-card .sub-stat{font-size:0.72rem;color:#38bdf8;margin-top:4px;font-weight:600;}
+  .stat-card .sub-stat{font-size:0.72rem;color:#0284c7;margin-top:4px;font-weight:600;}
 
-  .section-title{font-size:1.05rem;font-weight:800;margin:28px 0 12px;color:#fff;display:flex;align-items:center;justify-content:space-between;}
+  .section-title{font-size:1.05rem;font-weight:800;margin:28px 0 12px;color:var(--text);display:flex;align-items:center;justify-content:space-between;}
 
   .type-badge{display:inline-block;font-size:0.65rem;font-weight:800;padding:3px 9px;border-radius:20px;
     letter-spacing:0.03em;vertical-align:middle;}
@@ -76,29 +76,29 @@
   /* Tables */
   table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--border);margin-bottom:16px;}
   th,td{padding:11px 13px;text-align:left;font-size:0.85rem;border-bottom:1px solid var(--border);}
-  th{background:#162035;color:var(--muted);text-transform:uppercase;font-size:0.7rem;letter-spacing:0.04em;font-weight:700;}
+  th{background:#f1f5f9;color:var(--muted);text-transform:uppercase;font-size:0.7rem;letter-spacing:0.04em;font-weight:700;}
   tr:last-child td{border-bottom:none;}
-  tr.clickable:hover{background:#162544;cursor:pointer;}
+  tr.clickable:hover{background:#eef2ff;cursor:pointer;}
   td.num{text-align:center;font-weight:700;}
-  tr.total-row td{font-weight:800;color:#fff;background:#18233a;border-top:2px solid var(--border);}
+  tr.total-row td{font-weight:800;color:var(--text);background:#f1f5f9;border-top:2px solid var(--border);}
   .empty-row td{text-align:center;color:var(--muted);padding:24px;}
 
   .search-box input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);
-    background:var(--card);color:#fff;font-size:0.95rem;margin-bottom:12px;outline:none;}
+    background:var(--card);color:var(--text);font-size:0.95rem;margin-bottom:12px;outline:none;}
   .search-box input:focus{border-color:var(--accent);}
 
   /* Station list */
   .station-list{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
   .station-row{display:flex;justify-content:space-between;padding:10px 14px;font-size:0.85rem;border-bottom:1px solid var(--border);}
   .station-row:last-child{border-bottom:none;}
-  .station-row b{color:#fff;}
+  .station-row b{color:var(--text);}
 
   /* Detail modal */
-  .detail-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);display:none;
+  .detail-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(4px);display:none;
     align-items:center;justify-content:center;padding:16px;z-index:100;}
   .detail-overlay.show{display:flex;}
   .detail-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px;max-width:440px;width:100%;}
-  .detail-card h3{margin-top:0;color:#fff;font-size:1.2rem;}
+  .detail-card h3{margin-top:0;color:var(--text);font-size:1.2rem;}
   .detail-row{display:flex;justify-content:space-between;font-size:0.88rem;padding:7px 0;border-bottom:1px solid var(--border);}
   .detail-row span:first-child{color:var(--muted);}
   .close-btn{margin-top:16px;width:100%;padding:13px;border:none;border-radius:10px;background:var(--accent);
@@ -166,7 +166,7 @@
   <div data-mod="visitors">
   <div class="section-title">
     <span><span id="visTitle">Visitors</span> <span class="type-badge badge-vis">VISITORS</span></span>
-    <span id="visitorTotalBadge" style="font-size:0.9rem;color:#38bdf8;font-weight:700;">0 Total</span>
+    <span id="visitorTotalBadge" style="font-size:0.9rem;color:#0284c7;font-weight:700;">0 Total</span>
   </div>
   <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
     <div class="stat-card">
@@ -198,7 +198,7 @@
   <div data-mod="members">
   <div class="section-title">
     <span><span data-l="member">Members</span> — by <span data-l="group">group</span> <span class="type-badge badge-bulk">BULK</span></span>
-    <span id="bulkTotalBadge" style="font-size:0.9rem;color:#2dd4bf;font-weight:700;">0 Total</span>
+    <span id="bulkTotalBadge" style="font-size:0.9rem;color:#0d9488;font-weight:700;">0 Total</span>
   </div>
   <div class="stats-grid">
     <div class="stat-card">
@@ -234,7 +234,7 @@
   <div data-mod="workersBulk,individuals">
   <div class="section-title">
     <span><span data-l="worker">Workers</span> <span class="type-badge badge-ind">REGISTERED</span></span>
-    <span id="workerTotalBadge" style="font-size:0.9rem;color:#c084fc;font-weight:700;">0 Registered</span>
+    <span id="workerTotalBadge" style="font-size:0.9rem;color:#7c3aed;font-weight:700;">0 Registered</span>
   </div>
   <div class="station-list" id="workerStationList">
     <div class="station-row"><span style="color:var(--muted);">Loading…</span></div>
@@ -246,7 +246,7 @@
   <div data-mod="schools">
   <div class="section-title" style="margin-top:32px;">
     <span><span data-l="schools">Schools</span> Registered <span class="type-badge badge-school"><span data-l="schools">SCHOOLS</span></span></span>
-    <span id="schoolTotalBadge" style="font-size:0.9rem;color:#818cf8;font-weight:700;">0 Schools</span>
+    <span id="schoolTotalBadge" style="font-size:0.9rem;color:#4f46e5;font-weight:700;">0 Schools</span>
   </div>
   <div class="stats-grid">
     <div class="stat-card">
@@ -362,7 +362,7 @@ Registry.ready.then(() => {
     }
     const rows = groups.map(g => `
       <tr>
-        <td><b>${g.group}</b></td>
+        <td><b>${Registry.esc(g.group)}</b></td>
         <td class="num">${g.male || 0}</td>
         <td class="num">${g.female || 0}</td>
         <td class="num"><b>${g.count || 0}</b></td>
@@ -409,7 +409,7 @@ Registry.ready.then(() => {
           <td class="num">${m}</td>
           <td class="num">${f}</td>
           <td class="num"><b>${tot}</b></td>
-          <td>${v.Notes || '<span style="color:var(--muted)">—</span>'}</td>
+          <td>${v.Notes ? Registry.esc(v.Notes) : '<span style="color:var(--muted)">—</span>'}</td>
         </tr>
       `;
     }).join('');
@@ -452,11 +452,11 @@ Registry.ready.then(() => {
     tbody.innerHTML = sorted.map((s, i) => `
       <tr class="clickable" data-idx="${schools.indexOf(s)}">
         <td><b>${Registry.esc(s.SchoolName)}</b></td>
-        <td>${s.Location || '—'}</td>
+        <td>${Registry.esc(s.Location || '—')}</td>
         <td class="num">${s.Male || 0}</td>
         <td class="num">${s.Female || 0}</td>
         <td class="num"><b>${s.Total || 0}</b></td>
-        <td>${s.Station || '—'}</td>
+        <td>${Registry.esc(s.Station || '—')}</td>
         <td>${s.Timestamp ? new Date(s.Timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '—'}</td>
       </tr>
     `).join('');
@@ -468,13 +468,13 @@ Registry.ready.then(() => {
   function showDetail(s) {
     document.getElementById('detailCard').innerHTML = `
       <h3>${Registry.esc(s.SchoolName)}</h3>
-      <div class="detail-row"><span>Location</span><span>${s.Location || '—'}</span></div>
-      <div class="detail-row"><span>Coordinator</span><span>${s.CoordinatorName || '—'}</span></div>
-      <div class="detail-row"><span>Phone</span><span>${s.CoordinatorPhone || '—'}</span></div>
+      <div class="detail-row"><span>Location</span><span>${Registry.esc(s.Location || '—')}</span></div>
+      <div class="detail-row"><span>Coordinator</span><span>${Registry.esc(s.CoordinatorName || '—')}</span></div>
+      <div class="detail-row"><span>Phone</span><span>${Registry.esc(s.CoordinatorPhone || '—')}</span></div>
       <div class="detail-row"><span>Male Students</span><span>${s.Male || 0}</span></div>
       <div class="detail-row"><span>Female Students</span><span>${s.Female || 0}</span></div>
       <div class="detail-row"><span>Total Students</span><span><b>${s.Total || 0}</b></span></div>
-      <div class="detail-row"><span>Station</span><span>${s.Station || '—'}</span></div>
+      <div class="detail-row"><span>Station</span><span>${Registry.esc(s.Station || '—')}</span></div>
       <div class="detail-row"><span>Registered Time</span><span>${s.Timestamp ? new Date(s.Timestamp).toLocaleString() : '—'}</span></div>
       <div class="detail-row"><span>Photos Uploaded</span><span>${s.PhotoCount || 0}</span></div>
       <button class="close-btn" id="closeDetail">Close</button>

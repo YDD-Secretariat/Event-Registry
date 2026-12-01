@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Manage programmes — Event Registry</title>
+<style>
+  :root{--accent:#4f46e5;--border:#e2e8f0;--muted:#64748b;}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f8fafc;color:#0f172a;
+    padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);}
+  header{background:linear-gradient(135deg,#4f46e5,#4338ca);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;}
+  header h1{font-size:1.05rem;margin:0;} header a{color:#fff;text-decoration:none;font-size:.85rem;font-weight:600;}
+  main{max-width:640px;margin:0 auto;padding:16px 16px 60px;}
+  .card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;}
+  .prog{display:flex;align-items:center;gap:10px;justify-content:space-between;border-left:6px solid var(--c,#4f46e5);}
+  .prog b{display:block;} .prog small{color:var(--muted);}
+  .pill{font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:20px;background:#dcfce7;color:#166534;margin-left:6px;}
+  .pill.closed{background:#fee2e2;color:#991b1b;}
+  label{display:block;font-size:.82rem;font-weight:600;color:#475569;margin:10px 0 4px;}
+  input[type=text],input[type=password],select{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:10px;font-size:1rem;background:#fff;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;}
+  .chk{display:flex;align-items:center;gap:8px;font-weight:500;margin:8px 0;} .chk input{width:18px;height:18px;}
+  button{padding:12px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:.95rem;cursor:pointer;}
+  button.sec{background:#e2e8f0;color:#0f172a;} button.wide{width:100%;margin-top:14px;}
+  .msg{padding:10px 12px;border-radius:10px;font-weight:600;font-size:.88rem;margin:10px 0;display:none;}
+  .msg.ok{background:#dcfce7;color:#166534;display:block;} .msg.err{background:#fee2e2;color:#991b1b;display:block;}
+  h2{font-size:1rem;margin:18px 0 8px;} .hint{color:var(--muted);font-size:.78rem;margin-top:3px;}
+</style>
+</head>
+<body data-page="picker">
+<header><h1>⚙ Manage programmes</h1><a href="programs.html">← Back</a></header>
+<main>
+  <div id="login" class="card">
+    <label for="pin">Admin PIN</label>
+    <input id="pin" type="password" autocomplete="current-password" />
+    <button class="wide" id="loginBtn">Unlock</button>
+  </div>
+  <div id="app" style="display:none">
+    <div id="list"></div>
+    <button class="wide" id="newBtn">＋ New programme</button>
+    <div id="formBox" class="card" style="display:none;margin-top:14px">
+      <h2 id="formTitle" style="margin-top:0">New programme</h2>
+      <label>Programme ID <input id="f_id" type="text" placeholder="e.g. CORPS-CONF-2027" /></label>
+      <div class="hint" id="idHint">Unique code, no spaces. It can't be changed later.</div>
+      <label>Name <input id="f_name" type="text" /></label>
+      <label>Tagline <input id="f_tagline" type="text" placeholder="e.g. Nov 14 · Anthony, Lagos" /></label>
+      <label>Groups (comma-separated) <input id="f_groups" type="text" placeholder="Group 1, Group 2, Others" /></label>
+      <label>Catch-all group <input id="f_other_group" type="text" placeholder="Others" /></label>
+      <div class="grid">
+        <label>Status <select id="f_status"><option>Active</option><option>Closed</option></select></label>
+        <label>Colour <input id="f_accent" type="text" placeholder="#4f46e5" /></label>
+      </div>
+      <h2>Pages to show</h2>
+      <div class="grid">
+        <label class="chk"><input type="checkbox" id="f_mod_schools" /> Schools</label>
+        <label class="chk"><input type="checkbox" id="f_mod_members" /> Members (bulk)</label>
+        <label class="chk"><input type="checkbox" id="f_mod_visitors" /> Visitors</label>
+        <label class="chk"><input type="checkbox" id="f_mod_workers_bulk" /> Workers (bulk)</label>
+        <label class="chk"><input type="checkbox" id="f_mod_individuals" /> Individual check-in</label>
+        <label class="chk"><input type="checkbox" id="f_mod_uploads" /> Photo uploads</label>
+      </div>
+      <label class="chk"><input type="checkbox" id="f_visitors_in_members" /> Count visitors inside Members (under the catch-all group)</label>
+      <h2>Wording</h2>
+      <div class="grid">
+        <label>Members <input id="f_member_label" type="text" placeholder="Members" /></label>
+        <label>Workers <input id="f_worker_label" type="text" placeholder="Workers" /></label>
+        <label>School <input id="f_school_label" type="text" placeholder="School" /></label>
+        <label>Students <input id="f_student_label" type="text" placeholder="Students" /></label>
+        <label>Group <input id="f_group_label" type="text" placeholder="Group" /></label>
+        <label>Station hint <input id="f_station_hint" type="text" placeholder="e.g. Desk 3" /></label>
+      </div>
+      <button class="wide" id="saveBtn">Save programme</button>
+      <button class="wide sec" id="cancelBtn">Cancel</button>
+    </div>
+    <div id="msg" class="msg"></div>
+  </div>
+</main>
+<script src="config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), esc = v => Registry.esc(v);
+  const TEXT = ['id','name','tagline','groups','other_group','status','accent','member_label','worker_label','school_label','student_label','group_label','station_hint'];
+  const BOOL = ['visitors_in_members','mod_schools','mod_members','mod_visitors','mod_workers_bulk','mod_individuals','mod_uploads'];
+  let pin = sessionStorage.getItem('registry_admin_pin') || '', programs = [];
+
+  function msg(t, ok) { const m = $('msg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); }
+  async function call(action, extra) {
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, adminPin: pin, ...extra }) });
+    return r.json();
+  }
+  async function load() {
+    const res = await call('adminListPrograms');
+    if (!res.success) { sessionStorage.removeItem('registry_admin_pin'); $('login').style.display = ''; $('app').style.display = 'none'; msg(res.error, false); $('login').insertAdjacentElement('afterend', $('msg')); return false; }
+    programs = res.programs; $('login').style.display = 'none'; $('app').style.display = '';
+    $('list').innerHTML = programs.map(p => `<div class="card prog" style="--c:${esc(p.accent || '#4f46e5')}">
+      <div><b>${esc(p.name)}<span class="pill ${p.status === 'Closed' ? 'closed' : ''}">${esc(p.status)}</span></b><small>${esc(p.id)}</small></div>
+      <button class="sec" data-id="${esc(p.id)}">Edit</button></div>`).join('') || '<div class="card">No programmes yet.</div>';
+    $('list').querySelectorAll('button').forEach(b => b.onclick = () => openForm(programs.find(p => p.id === b.dataset.id)));
+    return true;
+  }
+  function openForm(p) {
+    const isNew = !p; p = p || { status: 'Active', accent: '#4f46e5', mod_schools: true, mod_members: true, mod_visitors: true, mod_individuals: true, mod_uploads: true };
+    TEXT.forEach(k => $('f_' + k).value = p[k] || ''); BOOL.forEach(k => $('f_' + k).checked = !!p[k]);
+    $('f_id').readOnly = !isNew; $('formTitle').textContent = isNew ? 'New programme' : 'Edit programme';
+    $('idHint').style.display = isNew ? '' : 'none'; $('formBox').style.display = ''; $('formBox').scrollIntoView({ behavior: 'smooth' });
+  }
+  $('loginBtn').onclick = async () => { pin = $('pin').value; sessionStorage.setItem('registry_admin_pin', pin); await load(); };
+  $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+  $('newBtn').onclick = () => openForm(null);
+  $('cancelBtn').onclick = () => $('formBox').style.display = 'none';
+  $('saveBtn').onclick = async () => {
+    const program = {}; TEXT.forEach(k => program[k] = $('f_' + k).value.trim()); BOOL.forEach(k => program[k] = $('f_' + k).checked);
+    $('saveBtn').disabled = true;
+    try {
+      const res = await call('adminSaveProgram', { program });
+      if (res.success) { msg('Saved ' + res.id + '.', true); $('formBox').style.display = 'none'; await load(); } else msg(res.error || 'Could not save.', false);
+    } catch (e) { msg('Could not reach the server.', false); }
+    $('saveBtn').disabled = false;
+  };
+  Registry.ready.then(() => { if (pin) load(); });
+})();
+</script>
+</body>
+</html>

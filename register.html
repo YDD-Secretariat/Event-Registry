@@ -234,8 +234,8 @@ Registry.ready.then(() => {
       <div class="match">
         <b>${Registry.esc(m.schoolName)}</b>
         <span class="sim">${m.similarity}% similar</span><br/>
-        Coordinator: ${m.coordinatorName || '—'} · ${m.coordinatorPhone || '—'}<br/>
-        Headcount: ${m.total} (M:${m.male} / F:${m.female}) · Station: ${m.station || '—'}
+        Coordinator: ${Registry.esc(m.coordinatorName || '—')} · ${Registry.esc(m.coordinatorPhone || '—')}<br/>
+        Headcount: ${m.total} (M:${m.male} / F:${m.female}) · Station: ${Registry.esc(m.station || '—')}
       </div>
     `).join('');
   }
@@ -265,7 +265,7 @@ Registry.ready.then(() => {
         <div class="recent-item">
           <div>
             <div class="rname">${Registry.esc(s.SchoolName)}</div>
-            <div class="rmeta">${s.Station || 'Station —'} · 👨 M:${s.Male || 0} / 👩 F:${s.Female || 0} (Total: ${s.Total || (s.Male||0)+(s.Female||0)})</div>
+            <div class="rmeta">${Registry.esc(s.Station || 'Station —')} · 👨 M:${s.Male || 0} / 👩 F:${s.Female || 0} (Total: ${s.Total || (s.Male||0)+(s.Female||0)})</div>
           </div>
           <div class="rmeta">${s.Timestamp ? new Date(s.Timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '—'}</div>
         </div>

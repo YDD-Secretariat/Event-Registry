@@ -1,10 +1,10 @@
 // ============================================================================
 //  Event Registry — shared client (one codebase for every programme)
-//  1) Paste your Apps Script Web App URL below (see README, step 3).
-//  2) Everything else (name, groups, labels, which modules show) comes from
-//     the "Programs" sheet in the database workbook — no code changes needed.
+//  Data lives in Supabase and is reached through the server's /api/registry endpoint
+//  (the Supabase key stays on the server). Programme name, groups, labels and modules
+//  come from the Programs table — no code changes needed.
 // ============================================================================
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxQOW946XRkT60JSci-J015NajxRT_5EDXjtZvWs6Ps7aotsz3vvokuDAw_oblCFCIK/exec";
+const API_URL = '/api/registry';
 
 const QUEUE_KEY = 'registry_offline_queue_v2';
 const STATION_KEY = 'registry_station';
@@ -34,7 +34,7 @@ const Registry = {
   },
   setProgram(id) { try { localStorage.setItem(PROGRAM_KEY, id || ''); } catch (_) {} },
   clearProgram() { try { localStorage.removeItem(PROGRAM_KEY); } catch (_) {} },
-  configured() { return APPS_SCRIPT_URL && !/PASTE_YOUR/.test(APPS_SCRIPT_URL); },
+  configured() { return !!API_URL; },
 
   // ---------- station / desk ----------
   getStation() { try { return localStorage.getItem(STATION_KEY) || ''; } catch (_) { return ''; } },
@@ -43,7 +43,11 @@ const Registry = {
   // ---------- network + offline queue ----------
   isOnline() { return navigator.onLine; },
   getQueue() { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (_) { return []; } },
-  saveQueue(items) { localStorage.setItem(QUEUE_KEY, JSON.stringify(items)); this.notifyStatusChange(); },
+  saveQueue(items) {
+    try { localStorage.setItem(QUEUE_KEY, JSON.stringify(items)); }
+    catch (_) { this.lastSyncError = 'Device storage is full — pending entries could not be saved.'; this.notifyStatusChange(); return false; }
+    this.notifyStatusChange(); return true;
+  },
   getQueueCount() { return this.getQueue().length; },
   onStatusChange(fn) { this._listeners.push(fn); fn(this.status()); },
   status() { return { online: this.isOnline(), queueCount: this.getQueueCount(), syncing: this.isSyncing, error: this.lastSyncError }; },
@@ -51,7 +55,7 @@ const Registry = {
 
   async get(action, params = {}) {
     if (!this.configured()) throw new Error('App is not connected to a database yet (set APPS_SCRIPT_URL in config.js).');
-    const url = new URL(APPS_SCRIPT_URL);
+    const url = new URL(API_URL, location.origin);
     url.searchParams.set('action', action);
     const withProgram = Object.assign({ programId: this.programId() }, params);
     Object.entries(withProgram).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v); });
@@ -63,9 +67,9 @@ const Registry = {
   },
 
   async send(body) {
-    const response = await fetch(APPS_SCRIPT_URL, {
+    const response = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
     if (!response.ok) throw new Error('Server HTTP ' + response.status);
@@ -87,7 +91,7 @@ const Registry = {
     } catch (err) {
       const queue = this.getQueue();
       queue.push({ id: payload.clientRequestId, queuedAt: new Date().toISOString(), programId: payload.programId, payload, attempts: 0 });
-      this.saveQueue(queue);
+      if (!this.saveQueue(queue)) return { success: false, error: 'No connection and this device has no room to save the entry. Please retry when online.' };
       return { success: false, queued: true, error: 'Write not confirmed. Saved on this device for retry. Check the sync badge.' };
     }
   },
@@ -102,6 +106,12 @@ const Registry = {
       const result = await this.send(Object.assign({}, item.payload, { clientRequestId: item.payload.clientRequestId || item.id, fromQueue: true }));
       if (!result || (result.success !== true && !result.duplicate)) {
         this.lastSyncError = (result && result.error) || 'Server rejected a pending write.';
+        // A rejected entry must not block everything behind it: send it to the back, and park it after 5 tries.
+        const bad = queue.shift(); bad.attempts = (bad.attempts || 0) + 1; bad.lastError = this.lastSyncError;
+        if (bad.attempts >= 5) {
+          try { const dead = JSON.parse(localStorage.getItem(QUEUE_KEY + '_failed') || '[]'); dead.push(bad); localStorage.setItem(QUEUE_KEY + '_failed', JSON.stringify(dead)); } catch (_) {}
+        } else queue.push(bad);
+        this.saveQueue(queue);
         return;
       }
       queue.shift(); this.saveQueue(queue);
@@ -208,7 +218,7 @@ const Registry = {
       const w = document.createElement('div');
       w.id = 'registry-setup-warning';
       w.style.cssText = 'background:#fef3c7;color:#92400e;padding:10px 14px;font:600 .85rem sans-serif;text-align:center;';
-      w.textContent = 'Not connected: open config.js and paste your Apps Script Web App URL.';
+      w.textContent = 'Not connected to the server API.';
       document.body.insertAdjacentElement('afterbegin', w);
     }
   },

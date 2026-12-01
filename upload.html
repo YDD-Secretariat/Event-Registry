@@ -165,9 +165,9 @@ Registry.ready.then(() => {
     }
     emptyHint.style.display = 'none';
     resultsEl.innerHTML = matches.map(s => `
-      <div class="result-item" data-id="${s.SchoolID || s.SchoolName}">
+      <div class="result-item" data-id="${Registry.esc(s.SchoolID || s.SchoolName)}">
         <div class="rn">${Registry.esc(s.SchoolName)}</div>
-        <div class="rm">${s.Location || ''} ${s.Location ? '·' : ''} Coordinator: ${s.CoordinatorName || '—'} · Headcount: ${s.Total || (s.Male||0)+(s.Female||0)}</div>
+        <div class="rm">${Registry.esc(s.Location || '')} ${s.Location ? '·' : ''} Coordinator: ${Registry.esc(s.CoordinatorName || '—')} · Headcount: ${s.Total || (s.Male||0)+(s.Female||0)}</div>
       </div>
     `).join('');
     
@@ -315,10 +315,10 @@ Registry.ready.then(() => {
           base64Data: p.dataUrl,
           station: Registry.getStation()
         });
-        p.status = res.success ? 'done' : 'error';
+        p.status = res.success ? 'done' : 'pending';
         if (res.success) successCount++; else failCount++;
       } catch (e) {
-        p.status = 'error';
+        p.status = 'pending';
         failCount++;
       }
       renderPreviews();

@@ -202,7 +202,7 @@ Registry.ready.then(() => {
         return `
           <div class="recent-item">
             <div>
-              <div class="rname">${v.Notes ? v.Notes : 'Visitors'}</div>
+              <div class="rname">${Registry.esc(v.Notes || 'Visitors')}</div>
               <div class="rmeta">👨 M:${m} &nbsp;|&nbsp; 👩 F:${f} · ${v.RegisteredAt ? new Date(v.RegisteredAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : 'Just now'}</div>
             </div>
             <div class="count-badge">${tot} Total</div>

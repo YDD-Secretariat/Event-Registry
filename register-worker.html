@@ -168,8 +168,8 @@ Registry.ready.then(() => {
       <div class="result-item ${w.alreadyRegistered ? 'done' : ''}" data-idx="${i}">
         <div class="rmain">
           <div class="rn">${Registry.esc(w.fullName)}</div>
-          <div class="rs">${w.station || 'No station listed'}</div>
-          ${w.phone ? `<div class="rp">${w.phone}</div>` : ''}
+          <div class="rs">${Registry.esc(w.station || 'No station listed')}</div>
+          ${w.phone ? `<div class="rp">${Registry.esc(w.phone)}</div>` : ''}
           ${(w.otherDetails && w.otherDetails.Details) ? `<div class="rp">${w.otherDetails.Details}</div>` : ''}
         </div>
         <div class="badge ${w.alreadyRegistered ? 'done' : 'new'}">
