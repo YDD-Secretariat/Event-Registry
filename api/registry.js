@@ -114,6 +114,11 @@ async function registerSchool(req, prog) {
   await log(prog, req.station, 'REGISTER_SCHOOL', `${name} (${male + female})`);
   return { success: true, schoolId: school_id, schoolName: name, total: male + female };
 }
+async function getSchoolDirectory(r, prog) {
+  const [dir, regd] = await Promise.all([all('school_directory', prog.id, 'school_name'), all('schools', prog.id)]);
+  const done = new Set(regd.map(x => x.normalized_name || norm(x.school_name)));
+  return { schools: dir.map(d => ({ name: d.school_name, registered: done.has(d.normalized_name) })) };
+}
 const getSchools = async (r, prog) => ({ schools: (await all('schools', prog.id)).map(mapSchool) });
 async function getRecent(req, prog) {
   const limit = num(req.limit) || 8;
@@ -321,7 +326,7 @@ async function adminSaveProgram(req) {
 }
 
 /* ----------------------------------------------------------------- routing */
-const READ = { getProgram: (r, p) => ({ program: p }), getStats, getSchools, getRecent, getBulkStats, getRecentBulk,
+const READ = { getProgram: (r, p) => ({ program: p }), getStats, getSchools, getSchoolDirectory, getRecent, getBulkStats, getRecentBulk,
   getWorkerStats, getRecentWorkerBulk, getVisitorStats, getRecentVisitors, getKitchenSummary, searchWorkers };
 const WRITE = { registerSchool, registerBulkMembers, registerBulkWorkersMinisters: registerBulkWorkers, registerVisitor, registerWorker, registerWalkIn, uploadPhoto };
 

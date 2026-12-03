@@ -108,3 +108,23 @@ alter table activity_log enable row level security;
 -- Private bucket for attendance-sheet photos.
 insert into storage.buckets (id, name, public) values ('attendance-sheets', 'attendance-sheets', false)
 on conflict (id) do nothing;
+
+-- Newer Supabase projects don't auto-grant on tables made in the SQL Editor; the server (service_role) needs access.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+
+-- School directory: the master list of schools for a programme. Registrants pick from it (type-ahead) on the school page.
+create table if not exists school_directory (
+  id bigint generated always as identity primary key,
+  program_id text not null references programs(id) on delete cascade,
+  school_name text not null,
+  normalized_name text not null,
+  expected_count int not null default 0
+);
+create unique index if not exists school_directory_uq on school_directory(program_id, normalized_name);
+alter table school_directory enable row level security;
+grant all on school_directory to service_role;
+grant all on all sequences in schema public to service_role;

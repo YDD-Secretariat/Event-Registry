@@ -88,7 +88,9 @@
       <legend><span data-l="school">School</span> Details</legend>
       <div class="field">
         <label><span data-l="school">School</span> Name</label>
-        <input id="schoolName" required placeholder="Full name" />
+        <input id="schoolName" required placeholder="Start typing to pick from the list" list="schoolList" autocomplete="off" />
+        <datalist id="schoolList"></datalist>
+        <div id="schoolHint" style="font-size:.78rem;color:#64748b;margin-top:4px;"></div>
       </div>
       <div class="field">
         <label><span data-l="school">School</span> Location / Area</label>
@@ -177,6 +179,23 @@ Registry.ready.then(() => {
   const msg = document.getElementById('msg');
   const overlay = document.getElementById('overlay');
   const matchList = document.getElementById('matchList');
+
+  // Type-ahead of the programme's school list. Free text still works for schools that are not listed.
+  const schoolInput = document.getElementById('schoolName'), schoolHint = document.getElementById('schoolHint');
+  let directory = [];
+  Registry.get('getSchoolDirectory').then(r => {
+    directory = (r && r.schools) || [];
+    document.getElementById('schoolList').innerHTML = directory.map(d =>
+      `<option value="${Registry.esc(d.name)}"${d.registered ? ' label="already registered"' : ''}></option>`).join('');
+    if (directory.length) schoolHint.textContent = directory.length + ' schools on the list — pick yours, or type a new name if it is not listed.';
+  }).catch(() => {});
+  schoolInput.addEventListener('input', () => {
+    if (!directory.length) return;
+    const hit = directory.find(d => d.name.toLowerCase() === schoolInput.value.trim().toLowerCase());
+    schoolHint.textContent = !schoolInput.value.trim() ? directory.length + ' schools on the list — pick yours, or type a new name if it is not listed.'
+      : hit ? (hit.registered ? '✓ On the list (already registered once)' : '✓ On the list')
+      : 'Not on the list — it will be added as a new school.';
+  });
 
   function showMsg(text, ok) {
     msg.textContent = text;
