@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Check-in</title>
+<style>
+  :root{--accent:#7c3aed;--accent-soft:#ede9fe;--border:#e2e8f0;--muted:#64748b;--ok:#16a34a;--bad:#dc2626;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f8fafc;color:#0f172a;
+    padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+  header{position:sticky;top:0;z-index:20;background:var(--accent);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  header h1{font-size:1.05rem;margin:0} header a{color:#fff;text-decoration:none;font-size:.85rem;font-weight:600}
+  .quick-nav{background:var(--accent-soft);padding:8px 16px;display:flex;gap:8px;overflow-x:auto;white-space:nowrap;font-size:.8rem}
+  .quick-nav a{color:var(--accent);text-decoration:none;font-weight:600;padding:4px 10px;border-radius:12px;background:#fff}
+  .quick-nav a.active{background:var(--accent);color:#fff}
+  main{max-width:520px;margin:0 auto;padding:16px}
+  .desk{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;gap:8px;align-items:center}
+  .desk label{font-size:.8rem;color:var(--muted);font-weight:600;white-space:nowrap} .desk input{flex:1;border:0;outline:0;font-size:.95rem;background:transparent}
+  .search input{width:100%;padding:15px 14px;border:1px solid var(--border);border-radius:12px;font-size:1.05rem;background:#fff}
+  .search input:focus{outline:2px solid var(--accent);border-color:transparent}
+  .hint{color:#94a3b8;font-size:.85rem;text-align:center;padding:16px 0}
+  .results{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .item{background:#fff;border:1px solid var(--border);border-radius:12px;padding:13px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;width:100%;text-align:left;font:inherit}
+  .item:active{background:var(--accent-soft)} .item.done{opacity:.6;cursor:default}
+  .item b{display:block;font-size:1rem} .item small{color:var(--muted);font-size:.8rem}
+  .tag{font-size:.68rem;font-weight:800;padding:4px 9px;border-radius:20px;white-space:nowrap;background:var(--accent-soft);color:var(--accent)}
+  .tag.done{background:#dcfce7;color:#166534}
+  .newbtn{width:100%;margin-top:10px;padding:13px;border:2px dashed var(--accent);color:var(--accent);background:#fff;border-radius:12px;font-weight:700;font-size:.95rem;cursor:pointer}
+  h2{font-size:.95rem;margin:22px 0 8px;color:#334155}
+  .recent .r{background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;font-size:.88rem}
+  .recent small{color:var(--muted)}
+  .overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .overlay.show{display:flex}
+  .sheet{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
+  .sheet h3{margin:0 0 12px;font-size:1.15rem}
+  label.f{display:block;font-size:.8rem;font-weight:700;color:#475569;margin:12px 0 5px}
+  .sheet input[type=text],.sheet input[type=tel],.sheet select{width:100%;padding:13px;border:1px solid var(--border);border-radius:10px;font-size:1rem;background:#fff}
+  .seg{display:flex;gap:8px} .seg button{flex:1;padding:12px;border:1px solid var(--border);background:#fff;border-radius:10px;font-weight:700;font-size:.95rem;cursor:pointer}
+  .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .go{width:100%;margin-top:18px;padding:15px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:800;cursor:pointer}
+  .go:disabled{opacity:.6} .cancel{width:100%;margin-top:8px;padding:12px;border:0;background:#f1f5f9;border-radius:12px;font-weight:700;cursor:pointer}
+  .msg{padding:11px 13px;border-radius:10px;font-weight:600;font-size:.9rem;margin-bottom:12px;display:none}
+  .msg.ok{display:block;background:#dcfce7;color:#166534} .msg.err{display:block;background:#fee2e2;color:#991b1b}
+  .sheet .msg{margin:12px 0 0}
+</style>
+</head>
+<body data-page="checkin">
+<header><h1 id="title">Register</h1><a href="index.html">← Home</a></header>
+<div class="quick-nav" id="nav"></div>
+<main>
+  <div id="msg" class="msg"></div>
+  <div class="desk"><label for="station">Your desk / station</label><input id="station" placeholder="e.g. Desk 3" autocomplete="off" /></div>
+  <div class="search"><input id="q" type="search" placeholder="Type a name or phone number…" autocomplete="off" enterkeyhint="search" /></div>
+  <div id="results" class="results"></div>
+  <div id="hint" class="hint">Start typing — names already in our list will appear. Not there? Add them as new.</div>
+  <h2>Recently registered</h2>
+  <div id="recent" class="recent"></div>
+</main>
+
+<div id="overlay" class="overlay"><div class="sheet">
+  <h3 id="sheetTitle">Register</h3>
+  <label class="f" for="fName">Full name</label><input id="fName" type="text" autocomplete="off" />
+  <label class="f" for="fPhone">Phone number</label><input id="fPhone" type="tel" inputmode="tel" placeholder="080…" />
+  <label class="f">Gender</label>
+  <div class="seg" id="fGender"><button type="button" data-v="Male">Male</button><button type="button" data-v="Female">Female</button></div>
+  <div id="groupBox"><label class="f" for="fGroup" id="groupLabel">Group</label><select id="fGroup"></select></div>
+  <div id="locBox"><label class="f" for="fLoc">Location (where they live / come from)</label><input id="fLoc" type="text" placeholder="e.g. Gbagada, Lagos" autocomplete="off" /></div>
+  <label class="f" for="fAge">Age group <span style="font-weight:500;color:#94a3b8">(optional)</span></label>
+  <select id="fAge"><option value="">—</option><option>16-25</option><option>26-35</option><option>36-50</option><option>51-70</option><option>71+</option></select>
+  <div id="sheetMsg" class="msg"></div>
+  <button class="go" id="go" type="button">Register</button>
+  <button class="cancel" id="cancel" type="button">Cancel</button>
+</div></div>
+
+<script src="config.js"></script>
+<script>
+Registry.ready.then(() => {
+  const TYPES = {
+    worker:  { category: 'Worker',  mod: 'individuals', accent: '#7c3aed', soft: '#ede9fe', label: () => Registry.labels.worker },
+    member:  { category: 'Member',  mod: 'members',     accent: '#0d9488', soft: '#ccfbf1', label: () => Registry.labels.member },
+    visitor: { category: 'Visitor', mod: 'visitors',    accent: '#d97706', soft: '#fef3c7', label: () => 'Visitors' }
+  };
+  const type = TYPES[new URLSearchParams(location.search).get('type')];
+  if (!type || !Registry.moduleOn(type.mod)) { location.replace('index.html'); return; }
+  const $ = id => document.getElementById(id), esc = v => Registry.esc(v);
+  const isVisitor = type.category === 'Visitor';
+  document.documentElement.style.setProperty('--accent', type.accent); document.documentElement.style.setProperty('--accent-soft', type.soft);
+  const label = type.label(); document.title = 'Register ' + label + ' — ' + Registry.program.name; $('title').textContent = 'Register ' + label;
+  $('groupLabel').textContent = Registry.labels.group;
+  $('fGroup').innerHTML = '<option value="">Choose…</option>' + Registry.program.groups.map(g => `<option>${esc(g)}</option>`).join('');
+  $('groupBox').style.display = isVisitor ? 'none' : ''; $('locBox').style.display = isVisitor ? '' : 'none';
+  $('station').placeholder = Registry.program.labels.stationHint || 'e.g. Desk 3'; $('station').value = Registry.getStation();
+  $('station').addEventListener('change', () => Registry.setStation($('station').value.trim()));
+
+  let gender = '', person = null, timer = 0, seq = 0, lastQ = '';
+  function flash(text, ok) { const m = $('msg'); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err'); if (ok) setTimeout(() => { m.className = 'msg'; }, 6000); }
+  function pickGender(v) { gender = v; document.querySelectorAll('#fGender button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+  document.querySelectorAll('#fGender button').forEach(b => b.onclick = () => pickGender(b.dataset.v));
+
+  async function search() {
+    const q = $('q').value.trim(), mine = ++seq; lastQ = q;
+    const compact = q.replace(/\s/g, '');
+    if (compact.length < 2) { $('results').innerHTML = ''; $('hint').style.display = ''; return; }
+    $('hint').style.display = 'none';
+    let people = [], offline = false;
+    try { people = (await Registry.get('searchPeople', { q })).people || []; } catch (e) { offline = true; }
+    if (mine !== seq) return;
+    $('results').innerHTML = people.map((p, i) => `<button type="button" class="item ${p.alreadyRegistered ? 'done' : ''}" data-i="${i}">
+        <span><b>${esc(p.fullName)}</b><small>${esc([p.homeGroup, p.phone && '•••• ' + p.phone.slice(-4), p.location].filter(Boolean).join(' · ') || 'No details yet')}</small></span>
+        <span class="tag ${p.alreadyRegistered ? 'done' : ''}">${p.alreadyRegistered ? '✓ Registered' + (p.registeredAs ? ' (' + esc(p.registeredAs) + ')' : '') : 'Select'}</span></button>`).join('')
+      + (offline ? '<div class="hint">No connection — the list can’t be searched. You can still add the person as new; it will sync when online.</div>' : '')
+      + `<button type="button" class="newbtn" id="newBtn">＋ Not on the list? Add “${esc(q)}” as a new person</button>`;
+    $('results').querySelectorAll('.item:not(.done)').forEach(b => b.onclick = () => openSheet(people[+b.dataset.i]));
+    $('newBtn').onclick = () => openSheet(null, q);
+  }
+  $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 250); });
+
+  function openSheet(p, typed) {
+    person = p; $('sheetMsg').className = 'msg';
+    $('sheetTitle').textContent = p ? p.fullName : 'New person';
+    $('fName').value = p ? p.fullName : (typed || ''); $('fName').readOnly = !!p;
+    $('fPhone').value = p ? p.phone : ''; pickGender(p ? p.gender : '');
+    $('fAge').value = p ? p.ageGroup : '';
+    $('fGroup').value = p && Registry.program.groups.includes(p.homeGroup) ? p.homeGroup : '';
+    $('fLoc').value = p ? p.location : '';
+    $('overlay').classList.add('show');
+  }
+  const closeSheet = () => $('overlay').classList.remove('show');
+  $('cancel').onclick = closeSheet;
+
+  $('go').onclick = async () => {
+    const sm = $('sheetMsg'); $('go').disabled = true; sm.className = 'msg';
+    const res = await Registry.post({ action: 'registerPerson', category: type.category, personId: person ? person.personId : '', name: $('fName').value.trim(),
+      phone: $('fPhone').value.trim(), gender, ageGroup: $('fAge').value, group: $('fGroup').value, location: $('fLoc').value.trim(),
+      station: $('station').value.trim() || Registry.getStation() });
+    $('go').disabled = false;
+    if (res.success) { closeSheet(); flash('✅ Registered: ' + (res.fullName || $('fName').value.trim()), true); $('q').value = ''; search(); loadRecent(); $('q').focus(); }
+    else if (res.queued) { closeSheet(); flash('💾 Saved on this device — it will sync when you are back online.', true); $('q').value = ''; search(); }
+    else { sm.textContent = res.error || 'Could not register.'; sm.className = 'msg err'; }
+  };
+
+  async function loadRecent() {
+    try {
+      const r = (await Registry.get('getRecentPeople', { category: type.category, limit: 8 })).recent || [];
+      $('recent').innerHTML = r.length ? r.map(x => `<div class="r"><span><b>${esc(x.name)}</b><br><small>${esc(isVisitor ? x.location : x.group)}</small></span>
+        <small>${new Date(x.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div>`).join('') : '<div class="hint">Nobody yet.</div>';
+    } catch (e) {}
+  }
+  loadRecent(); setInterval(loadRecent, 20000);
+});
+</script>
+</body>
+</html>

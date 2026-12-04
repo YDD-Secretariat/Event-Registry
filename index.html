@@ -70,8 +70,12 @@
           <div class="sum-lbl"><span data-l="member">Members</span></div>
         </div>
         <div class="sum-item" data-mod="workersBulk,individuals">
-          <div class="sum-val" id="sumVisitors">—</div>
+          <div class="sum-val" id="sumWorkers">—</div>
           <div class="sum-lbl"><span data-l="worker">Workers</span></div>
+        </div>
+        <div class="sum-item" data-mod="visitors">
+          <div class="sum-val" id="sumVisitors">—</div>
+          <div class="sum-lbl">Visitors</div>
         </div>
       </div>
     </div>
@@ -84,34 +88,22 @@
       </div>
     </a>
 
-    <a class="card highlight" href="register-members.html" data-mod="members">
+    <a class="card highlight" href="check-in.html?type=member" data-mod="members">
       <div class="icon">🙋</div>
-      <div>
-        <div class="title">Register <span data-l="member">Members</span> <span class="badge badge-bulk">BULK M/F</span></div>
-        <div class="desc">Group headcount by Male & Female — no names needed</div>
-      </div>
+      <div><div class="title">Register <span data-l="member">Members</span> <span class="badge badge-ind">NAME SEARCH</span></div>
+      <div class="desc">Search the people list, or add a new person</div></div>
     </a>
 
-    <a class="card vis-card" href="register-visitor.html" data-mod="visitors">
-      <div class="icon">👋</div>
-      <div>
-        <div class="title">Register Visitors <span class="badge badge-vis">M/F</span></div>
-        <div class="desc" id="visDesc">Visitor headcount</div>
-      </div>
-    </a>
-
-    <a class="card" href="register-workers.html" data-mod="workersBulk">
-      <div class="icon">👥</div>
-      <div><div class="title"><span data-l="worker">Workers</span> <span class="badge badge-ind">BULK</span></div>
-      <div class="desc">Male + Female headcount — exclude individually registered people</div></div>
-    </a>
-
-    <a class="card" href="register-worker.html" data-mod="individuals">
+    <a class="card" href="check-in.html?type=worker" data-mod="individuals">
       <div class="icon">🪪</div>
-      <div>
-        <div class="title"><span data-l="worker">Workers</span> <span class="badge badge-ind">INDIVIDUAL</span></div>
-        <div class="desc">Individual registration — roster search or walk-in</div>
-      </div>
+      <div><div class="title">Register <span data-l="worker">Workers</span> <span class="badge badge-ind">NAME SEARCH</span></div>
+      <div class="desc">Search the people list, or add a new person</div></div>
+    </a>
+
+    <a class="card vis-card" href="check-in.html?type=visitor" data-mod="visitors">
+      <div class="icon">👋</div>
+      <div><div class="title">Register Visitors <span class="badge badge-vis">NAME + LOCATION</span></div>
+      <div class="desc">Name, phone and where they are coming from</div></div>
     </a>
 
     <a class="card" href="upload.html" data-mod="uploads">
@@ -143,14 +135,14 @@
   <script src="config.js"></script>
   <script>
 Registry.ready.then(() => {
-    document.getElementById("visDesc").textContent = Registry.program.visitorsInMembers ? `Counted under ${Registry.program.otherGroup} in ${Registry.labels.member}` : "Counted separately as guests";
     async function loadSnapshot() {
       try {
         const summary = await Registry.get('getKitchenSummary');
         document.getElementById('sumGrand').textContent = Number(summary.grandTotal || 0).toLocaleString();
         document.getElementById('sumStudents').textContent = Number(summary.studentTotal || 0).toLocaleString();
         document.getElementById('sumMembers').textContent = Number(summary.memberTotal || 0).toLocaleString();
-        document.getElementById('sumVisitors').textContent = Number(summary.workerTotal || 0).toLocaleString();
+        document.getElementById('sumWorkers').textContent = Number(summary.workerTotal || 0).toLocaleString();
+        document.getElementById('sumVisitors').textContent = Number(summary.visitorTotal || 0).toLocaleString();
       } catch (e) {}
     }
     loadSnapshot();

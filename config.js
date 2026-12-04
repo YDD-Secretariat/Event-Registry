@@ -165,6 +165,7 @@ const Registry = {
   moduleOn(key) {
     const m = this.program.modules;
     if (key === 'uploads') return !!(m.uploads && m.schools);
+    if (key === 'individuals') return !!(m.individuals || m.workersBulk);   // the old bulk-worker switch now means "workers"
     return !!m[key];
   },
 
@@ -173,10 +174,9 @@ const Registry = {
     const L = this.labels, p = this.program;
     return [
       ['schools', 'register.html', L.schools],
-      ['members', 'register-members.html', `${L.member} (Bulk)`],
-      ['workersBulk', 'register-workers.html', `${L.worker} (Bulk)`],
-      ['individuals', 'register-worker.html', p.modules.workersBulk ? `${L.worker} (Individual)` : L.worker],
-      ['visitors', 'register-visitor.html', 'Visitors'],
+      ['members', 'check-in.html?type=member', L.member],
+      ['individuals', 'check-in.html?type=worker', L.worker],
+      ['visitors', 'check-in.html?type=visitor', 'Visitors'],
       ['uploads', 'upload.html', 'Uploads'],
       ['dashboard', 'dashboard.html', 'Dashboard']
     ].filter(([key]) => key === 'dashboard' || this.moduleOn(key));
@@ -185,7 +185,7 @@ const Registry = {
   renderNav() {
     const nav = document.getElementById('nav');
     if (!nav) return;
-    const here = location.pathname.split('/').pop() || 'index.html';
+    const here = (location.pathname.split('/').pop() || 'index.html') + location.search;
     nav.innerHTML = this.navItems().map(([, href, label]) =>
       `<a href="${href}" ${href === here ? 'class="active"' : ''}>${label}</a>`).join('');
   },

@@ -8,7 +8,8 @@
     "start": "node dev-server.js",
     "xlsx:import": "node tools/xlsx-sync.mjs import",
     "xlsx:export": "node tools/xlsx-sync.mjs export",
-    "schools:import": "node tools/schools-import.mjs"
+    "schools:import": "node tools/schools-import.mjs",
+    "people:import": "node tools/people-import.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

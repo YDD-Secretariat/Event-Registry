@@ -130,137 +130,95 @@ async function getStats(r, prog) {
   return { totalStudents: totalMale + totalFemale, totalSchools: s.length, totalMale, totalFemale };
 }
 
-/* ---------------------------------------------------------- members (bulk) */
-async function insertEntry(table, row, idx, prog, req, action, details, total) {
-  const { error } = await sb().from(table).insert(row);
-  if (isDup(error, idx)) return { success: true, alreadyProcessed: true };
-  check({ error });
-  await log(prog, req.station, action, details);
-  return { success: true, total };
-}
+/* ------------------------------------------------- people repository + check-in */
+const CATEGORIES = ['Worker', 'Member', 'Visitor'];
+const digits = v => String(v == null ? '' : v).replace(/\D/g, '');
+const nameKey = v => norm(v).split(' ').filter(Boolean).sort().join(' ');
+const mapPerson = r => ({ personId: r.person_id, fullName: r.full_name, phone: r.phone, gender: r.gender,
+  ageGroup: r.age_group, homeGroup: r.home_group, location: r.location });
 
-async function registerBulkMembers(req, prog) {
-  const group = str(req.group);
-  if (!prog.groups.includes(group)) return { success: false, error: `Choose a valid ${prog.labels.group.toLowerCase()}.` };
-  const male = num(req.male), female = num(req.female);
-  if (male + female <= 0) return { success: false, error: 'Enter at least one male or female count.' };
-  return insertEntry('bulk_registrations', { entry_id: newId('BLK-'), program_id: prog.id, grp: group, category: 'Members', male, female,
-    station: str(req.station), submitted_by: str(req.submittedBy), request_id: req.clientRequestId || null },
-    'bulk_request_uq', prog, req, 'REGISTER_BULK', `${group} M${male} F${female}`, male + female);
-}
-async function getRecentBulk(req, prog) {
-  const limit = num(req.limit) || 8;
-  return { recent: (await all('bulk_registrations', prog.id)).map(mapBulk).sort(byTimeDesc('RegisteredAt')).slice(0, limit) };
-}
-
-async function memberBreakdown(prog) {
-  const map = {}, order = prog.groups.slice();
-  const add = g => { if (!map[g]) { map[g] = { name: g, male: 0, female: 0, total: 0 }; if (!order.includes(g)) order.push(g); } return map[g]; };
-  order.forEach(add);
-  (await all('bulk_registrations', prog.id)).forEach(r => { const g = add(r.grp); g.male += r.male; g.female += r.female; });
-  if (prog.visitorsInMembers) {
-    const g = add(prog.otherGroup || 'Others');
-    (await all('visitor_registrations', prog.id)).forEach(r => { g.male += r.male; g.female += r.female; });
+// Type-ahead: finds people by any part of the name (any order) or by phone digits. Marks who is already in for this programme.
+async function searchPeople(req, prog) {
+  const q = norm(req.q), compact = q.replace(/ /g, '');
+  if (compact.length < 2) return { people: [] };
+  let query = sb().from('people').select('*').limit(60);
+  if (/^\d+$/.test(compact)) { if (compact.length < 4) return { people: [] }; query = query.like('phone', `%${compact}%`); }
+  else q.split(' ').forEach(t => { query = query.like('name_key', `%${t}%`); });
+  const { data, error } = await query; check({ error });
+  const starts = r => (norm(r.full_name).startsWith(q) ? 0 : 1);
+  const top = data.sort((a, b) => starts(a) - starts(b) || a.full_name.localeCompare(b.full_name)).slice(0, 15);
+  const done = {};
+  if (top.length) {
+    const reg = await sb().from('registered_people').select('person_id,category').eq('program_id', prog.id).in('person_id', top.map(p => p.person_id));
+    check(reg); reg.data.forEach(r => { done[r.person_id] = r.category; });
   }
-  const groups = order.map(n => { map[n].total = map[n].male + map[n].female; return map[n]; });
-  const male = groups.reduce((n, g) => n + g.male, 0), female = groups.reduce((n, g) => n + g.female, 0);
-  return { groups, male, female, total: male + female };
-}
-async function getBulkStats(r, prog) {
-  const m = await memberBreakdown(prog);
-  return { totalMembers: m.total, totalMale: m.male, totalFemale: m.female,
-    groups: m.groups.map(g => ({ group: g.name, male: g.male, female: g.female, count: g.total })) };
+  return { people: top.map(p => ({ ...mapPerson(p), alreadyRegistered: !!done[p.person_id], registeredAs: done[p.person_id] || '' })) };
 }
 
-/* ---------------------------------------------------------------- visitors */
-async function registerVisitor(req, prog) {
-  const male = num(req.male), female = num(req.female);
-  if (male + female <= 0) return { success: false, error: 'Enter at least one male or female visitor.' };
-  return insertEntry('visitor_registrations', { entry_id: newId('VIS-'), program_id: prog.id, category: str(req.category) || 'Visitors', male, female,
-    notes: str(req.notes), station: str(req.station), request_id: req.clientRequestId || null },
-    'visitors_request_uq', prog, req, 'REGISTER_VISITOR', `M${male} F${female}`, male + female);
-}
-async function getRecentVisitors(req, prog) {
-  const limit = num(req.limit) || 8;
-  return { recent: (await all('visitor_registrations', prog.id)).map(mapVisitor).sort(byTimeDesc('RegisteredAt')).slice(0, limit) };
-}
-async function getVisitorStats(r, prog) {
-  const v = (await all('visitor_registrations', prog.id)).map(mapVisitor).sort(byTimeDesc('RegisteredAt'));
-  const totalMale = v.reduce((n, x) => n + x.Male, 0), totalFemale = v.reduce((n, x) => n + x.Female, 0);
-  return { totalVisitors: totalMale + totalFemale, totalMale, totalFemale, visitors: v };
-}
-
-/* --------------------------------------------------- workers: bulk + individual */
-async function registerBulkWorkers(req, prog) {
-  if (!req.confirmedExcludesIndividuals) return { success: false, error: 'Confirm that this count excludes people registered individually.' };
-  const male = num(req.male), female = num(req.female);
-  if (male + female <= 0) return { success: false, error: 'Enter at least one male or female count.' };
-  return insertEntry('worker_bulk', { entry_id: newId('WBK-'), program_id: prog.id, male, female, station: str(req.station),
-    submitted_by: str(req.submittedBy), request_id: req.clientRequestId || null },
-    'wbulk_request_uq', prog, req, 'REGISTER_WORKER_BULK', `M${male} F${female}`, male + female);
-}
-async function getRecentWorkerBulk(req, prog) {
-  const limit = num(req.limit) || 8;
-  return { recent: (await all('worker_bulk', prog.id)).map(mapWBulk).sort(byTimeDesc('RegisteredAt')).slice(0, limit) };
-}
-async function workerSummary(prog) {
-  const bulk = await all('worker_bulk', prog.id);
-  const { count, error } = await sb().from('registered_people').select('*', { count: 'exact', head: true }).eq('program_id', prog.id); check({ error });
-  const bulkMale = bulk.reduce((n, r) => n + r.male, 0), bulkFemale = bulk.reduce((n, r) => n + r.female, 0);
-  const bulkTotal = bulkMale + bulkFemale;
-  return { bulkMale, bulkFemale, bulkTotal, individualTotal: count || 0, total: bulkTotal + (count || 0) };
-}
-async function getWorkerStats(r, prog) {
-  const w = await workerSummary(prog), by = {};
-  (await all('registered_people', prog.id)).forEach(p => { const s = p.station || 'Unspecified'; by[s] = (by[s] || 0) + 1; });
-  return { totalRegisteredWorkers: w.total, workersMinisters: w,
-    byStation: Object.keys(by).sort().map(station => ({ station, count: by[station] })) };
-}
-
-async function searchWorkers(req, prog) {
-  const q = norm(req.q);
-  if (q.length < 2) return { workers: [] };
-  const [roster, people] = await Promise.all([all('worker_roster', prog.id, 'sort_order'), all('registered_people', prog.id)]);
-  const done = new Set(people.map(p => p.roster_row_id));
-  const tokens = q.split(' ');
-  const hits = roster.filter(r => { const n = norm(r.full_name); return n && tokens.every(t => n.includes(t)); })
-    .sort((a, b) => (norm(a.full_name).startsWith(q) ? 0 : 1) - (norm(b.full_name).startsWith(q) ? 0 : 1) || a.full_name.localeCompare(b.full_name))
-    .slice(0, 20);
-  return { workers: hits.map(r => ({ rowId: r.roster_id, fullName: r.full_name, station: r.station || '', phone: r.phone || '',
-    otherDetails: r.details ? { Details: r.details } : {}, alreadyRegistered: done.has(r.roster_id) })) };
-}
-
-async function registerWorker(req, prog) {
-  const group = str(req.group), phone = str(req.phone).replace(/\D/g, '');
-  if (!prog.groups.includes(group)) return { success: false, error: `Choose a valid ${prog.labels.group.toLowerCase()}.` };
+// One registration path for workers, members and visitors.
+async function registerPerson(req, prog) {
+  const category = str(req.category);
+  if (!CATEGORIES.includes(category)) return { success: false, error: 'Unknown registration type.' };
+  const name = str(req.name).replace(/\s+/g, ' '), phone = digits(req.phone), gender = str(req.gender);
+  const age = str(req.ageGroup), group = str(req.group), location = str(req.location);
+  if (name.split(' ').length < 2) return { success: false, error: 'Enter the first name and surname.' };
   if (phone.length < 10) return { success: false, error: 'Enter a valid phone number.' };
-  const { data: row, error: e1 } = await sb().from('worker_roster').select('*').eq('program_id', prog.id).eq('roster_id', str(req.rowId)).maybeSingle(); check({ error: e1 });
-  if (!row) return { success: false, error: 'That person is not on this programme’s roster.' };
-  const details = { Details: row.details || '' }; if (row.station) details.RosterStation = row.station;
-  const { error } = await sb().from('registered_people').insert({ registration_id: newId('REG-'), program_id: prog.id, roster_row_id: row.roster_id,
-    full_name: row.full_name, station: group, phone, other_details: details, submitted_by: str(req.submittedBy), request_id: req.clientRequestId || null });
-  if (isDup(error, 'registered_people_request_uq')) return { success: true, alreadyProcessed: true, fullName: row.full_name };
-  if (isDup(error, 'registered_people_roster_uq')) return { success: false, duplicate: true, fullName: row.full_name, error: `${row.full_name} was already registered.` };
+  if (!['Male', 'Female'].includes(gender)) return { success: false, error: 'Choose Male or Female.' };
+  if (category === 'Visitor') { if (location.length < 2) return { success: false, error: 'Enter the visitor’s location.' }; }
+  else if (!prog.groups.includes(group)) return { success: false, error: `Choose a valid ${prog.labels.group.toLowerCase()}.` };
+
+  // 1) find (or create) the person in the shared repository
+  let person = null;
+  if (req.personId) {
+    const { data, error } = await sb().from('people').select('*').eq('person_id', str(req.personId)).maybeSingle(); check({ error });
+    if (!data) return { success: false, error: 'That person is no longer in the list. Search again.' };
+    person = data;
+  } else {
+    const { data, error } = await sb().from('people').select('*').eq('name_key', nameKey(name)); check({ error });
+    person = data.find(p => !p.phone || p.phone === phone) || null;       // same name written in a different order = same person
+  }
+  const fresh = { phone, gender, age_group: age, updated_at: new Date().toISOString() };
+  if (category === 'Visitor') fresh.location = location; else fresh.home_group = group;
+  if (person) {
+    const patch = {}; Object.entries(fresh).forEach(([k, v]) => { if (v) patch[k] = v; });
+    const up = await sb().from('people').update(patch).eq('person_id', person.person_id); check(up);
+  } else {
+    person = { person_id: newId('P-'), full_name: name, name_key: nameKey(name), phone: '', gender: '', age_group: '', home_group: '', location: '',
+      source: 'Registered at ' + prog.id };
+    const ins = await sb().from('people').insert({ ...person, ...fresh }); check(ins);
+  }
+
+  // 2) register them for this programme
+  const { error } = await sb().from('registered_people').insert({ registration_id: newId('REG-'), program_id: prog.id, roster_row_id: person.person_id,
+    person_id: person.person_id, category, full_name: person.full_name, station: category === 'Visitor' ? '' : group, phone, gender, age_group: age,
+    location: category === 'Visitor' ? location : '', other_details: {}, submitted_by: str(req.station || req.submittedBy), request_id: req.clientRequestId || null });
+  if (error && error.code === '23505') {
+    // Postgres may report either unique index first, so check the request id ourselves: a retry of the same submission is a success.
+    if (req.clientRequestId) {
+      const prior = await sb().from('registered_people').select('registration_id').eq('program_id', prog.id).eq('request_id', req.clientRequestId).maybeSingle(); check(prior);
+      if (prior.data) return { success: true, alreadyProcessed: true, fullName: person.full_name };
+    }
+    return { success: false, duplicate: true, fullName: person.full_name, error: `${person.full_name} is already registered for this programme.` };
+  }
   check({ error });
-  await log(prog, req.submittedBy, 'REGISTER_INDIVIDUAL', `${row.full_name} (${row.roster_id})`);
-  return { success: true, fullName: row.full_name };
+  await log(prog, req.station, 'REGISTER_' + category.toUpperCase(), `${person.full_name} (${person.person_id})`);
+  return { success: true, fullName: person.full_name, personId: person.person_id };
 }
 
-async function registerWalkIn(req, prog) {
-  const name = str(req.name), group = str(req.group), phone = str(req.phone).replace(/\D/g, '');
-  if (name.length < 2) return { success: false, error: 'Enter a full name.' };
-  if (phone.length < 10) return { success: false, error: 'Enter a valid phone number.' };
-  if (!prog.groups.includes(group)) return { success: false, error: `Choose a valid ${prog.labels.group.toLowerCase()}.` };
-  const people = await all('registered_people', prog.id);
-  if (people.some(p => norm(p.full_name) === norm(name) && String(p.phone) === phone))
-    return { success: false, duplicate: true, fullName: name, error: `${name} was already registered.` };
-  const wid = newId('WALKIN-');
-  const { error } = await sb().from('registered_people').insert({ registration_id: newId('REG-'), program_id: prog.id, roster_row_id: wid,
-    full_name: name, station: group, phone, other_details: { Details: 'Walk-in' }, submitted_by: str(req.submittedBy), request_id: req.clientRequestId || null });
-  if (isDup(error, 'registered_people_request_uq')) return { success: true, alreadyProcessed: true, fullName: name };
-  check({ error });
-  await log(prog, req.submittedBy, 'REGISTER_WALKIN', `${name} (${wid})`);
-  return { success: true, fullName: name };
+// Full attendee list for the CSV export (no phone numbers).
+async function getAttendees(r, prog) {
+  const rows = (await all('registered_people', prog.id)).sort(byTimeDesc('registered_at'));
+  return { attendees: rows.map(p => ({ name: p.full_name, category: p.category, group: p.station, location: p.location, gender: p.gender,
+    ageGroup: p.age_group, desk: p.submitted_by, at: p.registered_at })) };
+}
+
+async function getRecentPeople(req, prog) {
+  const limit = Math.min(num(req.limit) || 8, 50);
+  let q = sb().from('registered_people').select('*').eq('program_id', prog.id).order('registered_at', { ascending: false }).limit(limit);
+  if (CATEGORIES.includes(req.category)) q = q.eq('category', req.category);
+  const { data, error } = await q; check({ error });
+  return { recent: data.map(r => ({ name: r.full_name, category: r.category, group: r.station, location: r.location, gender: r.gender,
+    station: r.submitted_by, at: r.registered_at })) };
 }
 
 /* ----------------------------------------------------------------- uploads */
@@ -287,16 +245,55 @@ async function uploadPhoto(req, prog) {
 }
 
 /* ------------------------------------------------------------ live summary */
-async function getKitchenSummary(req, prog) {
-  const [st, m, w, v, schools] = await Promise.all([getStats(req, prog), memberBreakdown(prog), workerSummary(prog), getVisitorStats(req, prog), all('schools', prog.id)]);
-  const extra = prog.visitorsInMembers ? { t: 0, m: 0, f: 0 } : { t: v.totalVisitors, m: v.totalMale, f: v.totalFemale };
+const gTally = () => ({ male: 0, female: 0, unknown: 0, total: 0 });
+function gAdd(g, gender) { if (gender === 'Male') g.male++; else if (gender === 'Female') g.female++; else g.unknown++; g.total++; }
+const sortedCounts = o => Object.entries(o).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+async function buildSummary(prog) {
+  const [ppl, schools, dir] = await Promise.all([all('registered_people', prog.id), all('schools', prog.id), all('school_directory', prog.id)]);
+  const rep = await sb().from('people').select('*', { count: 'exact', head: true }); check(rep);
+
+  const cat = { Worker: gTally(), Member: gTally(), Visitor: gTally() }, everyone = gTally();
+  const blank = name => ({ name, Worker: 0, Member: 0, ...gTally() });
+  const groupMap = {}; prog.groups.forEach(g => { groupMap[g] = blank(g); });
+  const loc = {}, age = {}, desk = {}, hours = {};
+  ppl.forEach(p => {
+    const c = CATEGORIES.includes(p.category) ? p.category : 'Worker';
+    gAdd(cat[c], p.gender); gAdd(everyone, p.gender);
+    if (c === 'Visitor') { const l = str(p.location) || 'Not given'; loc[l] = (loc[l] || 0) + 1; }
+    else { const g = str(p.station) || 'Others'; const row = groupMap[g] || (groupMap[g] = blank(g)); row[c]++; gAdd(row, p.gender); }
+    if (str(p.age_group)) age[p.age_group] = (age[p.age_group] || 0) + 1;
+    const d = str(p.submitted_by) || 'Unspecified'; desk[d] = (desk[d] || 0) + 1;
+    const h = (new Date(p.registered_at).getUTCHours() + 1) % 24; hours[h] = (hours[h] || 0) + 1;     // Nigeria = UTC+1, no daylight saving
+  });
+  const hrs = Object.keys(hours).map(Number), timeline = [];
+  if (hrs.length) for (let h = Math.min(...hrs); h <= Math.max(...hrs); h++) timeline.push({ hour: h, count: hours[h] || 0 });
+
+  const male = schools.reduce((n, s) => n + s.male, 0), female = schools.reduce((n, s) => n + s.female, 0);
+  const arrived = new Set(schools.map(s => s.normalized_name || norm(s.school_name)));
+  const pending = dir.filter(d => !arrived.has(d.normalized_name));
   return {
-    grandTotal: st.totalStudents + m.total + w.total + extra.t,
-    studentTotal: st.totalStudents, memberTotal: m.total, groupTotal: m.total, visitorTotal: v.totalVisitors, workerTotal: w.total,
-    totalMale: st.totalMale + m.male + w.bulkMale + extra.m, totalFemale: st.totalFemale + m.female + w.bulkFemale + extra.f,
-    groups: m.groups, workers: w,
-    schools: schools.sort((a, b) => a.school_name.localeCompare(b.school_name)).map(s => ({ name: s.school_name, total: s.total }))
+    program: { id: prog.id, name: prog.name },
+    grandTotal: male + female + everyone.total,
+    students: { male, female, total: male + female, schools: schools.length },
+    categories: cat, people: everyone,
+    groups: Object.values(groupMap),
+    visitorsByLocation: sortedCounts(loc), ageGroups: sortedCounts(age), desks: sortedCounts(desk), timeline,
+    recent: ppl.sort(byTimeDesc('registered_at')).slice(0, 12).map(p => ({ name: p.full_name, category: p.category,
+      detail: p.category === 'Visitor' ? p.location : p.station, at: p.registered_at })),
+    schools: schools.map(s => ({ name: s.school_name, location: s.location, coordinator: s.coordinator_name, phone: s.coordinator_phone,
+      male: s.male, female: s.female, total: s.total, station: s.station, photos: s.photo_count, at: s.created_at })).sort((a, b) => b.total - a.total),
+    directory: { listed: dir.length, arrived: dir.length - pending.length, expectedStudents: dir.reduce((n, d) => n + d.expected_count, 0),
+      pending: pending.map(d => ({ name: d.school_name, expected: d.expected_count })).sort((a, b) => a.name.localeCompare(b.name)) },
+    repository: rep.count || 0, updatedAt: new Date().toISOString()
   };
+}
+const getDashboard = (r, prog) => buildSummary(prog);
+async function getKitchenSummary(r, prog) {
+  const d = await buildSummary(prog);
+  return { grandTotal: d.grandTotal, studentTotal: d.students.total, memberTotal: d.categories.Member.total, workerTotal: d.categories.Worker.total,
+    visitorTotal: d.categories.Visitor.total, groups: d.groups.map(g => ({ name: g.name, total: g.total })),
+    schools: d.schools.map(s => ({ name: s.name, total: s.total })).sort((a, b) => a.name.localeCompare(b.name)), updatedAt: d.updatedAt };
 }
 
 /* ------------------------------------------------------------------- admin */
@@ -326,9 +323,9 @@ async function adminSaveProgram(req) {
 }
 
 /* ----------------------------------------------------------------- routing */
-const READ = { getProgram: (r, p) => ({ program: p }), getStats, getSchools, getSchoolDirectory, getRecent, getBulkStats, getRecentBulk,
-  getWorkerStats, getRecentWorkerBulk, getVisitorStats, getRecentVisitors, getKitchenSummary, searchWorkers };
-const WRITE = { registerSchool, registerBulkMembers, registerBulkWorkersMinisters: registerBulkWorkers, registerVisitor, registerWorker, registerWalkIn, uploadPhoto };
+const READ = { getProgram: (r, p) => ({ program: p }), getStats, getSchools, getSchoolDirectory, getRecent, searchPeople, getRecentPeople, getAttendees,
+  getDashboard, getKitchenSummary };
+const WRITE = { registerSchool, registerPerson, uploadPhoto };
 
 export async function route(req) {
   const action = String(req.action || '');

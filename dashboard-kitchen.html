@@ -18,7 +18,7 @@
   .hero strong{display:block;font-size:clamp(3rem,8vw,5.3rem);line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums}
   .hero p{margin:4px 0 0;color:#e0fbf7;font-size:.88rem}
   .hero .icon{font-size:4rem;opacity:.8}
-  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 26px}
+  .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 26px}
   .metric{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
   .metric .label{color:var(--muted);font-size:.84rem;font-weight:650}
   .metric .number{font-size:2rem;font-weight:850;margin-top:4px;font-variant-numeric:tabular-nums}
@@ -38,7 +38,7 @@
   .status{margin:20px 0 0;color:var(--muted);font-size:.82rem;display:flex;justify-content:space-between;gap:10px;align-items:center}
   button{border:1px solid #bad8d4;background:#fff;color:var(--teal);border-radius:9px;padding:8px 13px;font-weight:700;cursor:pointer}
   .error{color:#ae3434}
-  @media(max-width:700px){header{padding:16px 18px}.hero{padding:22px}.hero .icon{display:none}.cards{grid-template-columns:repeat(3,1fr);gap:8px}.metric{padding:12px}.metric .number{font-size:1.5rem}.metric .label{font-size:.7rem}.columns{grid-template-columns:1fr}.section-head,.rows{padding-left:16px;padding-right:16px}}
+  @media(max-width:700px){header{padding:16px 18px}.hero{padding:22px}.hero .icon{display:none}.cards{grid-template-columns:repeat(2,1fr);gap:8px}.metric{padding:12px}.metric .number{font-size:1.5rem}.metric .label{font-size:.7rem}.columns{grid-template-columns:1fr}.section-head,.rows{padding-left:16px;padding-right:16px}}
 </style>
 </head>
 <body>
@@ -46,16 +46,14 @@
 <main>
   <div class="hero"><div><span>Grand total · registered attendance</span><strong id="grand">—</strong><p id="heroSub"></p></div><div class="icon">🍽️</div></div>
   <div class="cards">
-    <div class="metric" data-mod="schools"><div class="label"><span data-l="student">Students</span> · <span data-l="schools">Schools</span></div><div class="number" id="studentTotal">—</div></div>
-    <div class="metric" data-mod="members"><div class="label"><span data-l="member">Members</span></div><div class="number" id="groupTotal">—</div></div>
-    <div class="metric" data-mod="workersBulk,individuals"><div class="label"><span data-l="worker">Workers</span></div><div class="number" id="visitorTotal">—</div></div>
+    <div class="metric" data-mod="schools"><div class="label"><span data-l="student">Students</span></div><div class="number" id="studentTotal">—</div></div>
+    <div class="metric" data-mod="members"><div class="label"><span data-l="member">Members</span></div><div class="number" id="memberTotal">—</div></div>
+    <div class="metric" data-mod="workersBulk,individuals"><div class="label"><span data-l="worker">Workers</span></div><div class="number" id="workerTotal">—</div></div>
+    <div class="metric" data-mod="visitors"><div class="label">Visitors</div><div class="number" id="visitorTotal">—</div></div>
   </div>
   <div class="columns">
-    <section data-mod="schools"><div class="section-head"><h2><span data-l="schools">Schools</span></h2><span class="pill" id="schoolCount">—</span></div><div class="rows" id="schools"><div class="empty">Loading schools…</div></div></section>
-    <div>
-      <section data-mod="members"><div class="section-head"><h2><span data-l="member">Members</span></h2><span class="pill" id="groupsPill"></span></div><div class="rows" id="groups"><div class="empty">Loading groups…</div></div></section>
-      <section class="visitor" data-mod="workersBulk,individuals"><div class="section-head"><h2><span data-l="worker">Workers</span></h2><span class="pill" id="visitorsBadge">—</span></div><div class="rows" id="visitors"><div class="empty">Loading…</div></div></section>
-    </div>
+    <section data-mod="schools"><div class="section-head"><h2><span data-l="schools">Schools</span></h2><span class="pill" id="schoolCount">—</span></div><div class="rows" id="schools"><div class="empty">Loading…</div></div></section>
+    <section data-mod="members,workersBulk,individuals"><div class="section-head"><h2>People by <span data-l="group">Group</span></h2><span class="pill" id="groupsPill"></span></div><div class="rows" id="groups"><div class="empty">Loading…</div></div></section>
   </div>
   <div class="status"><span id="status">Connecting to registration data…</span><button id="refresh" type="button">Refresh now</button></div>
 </main>
@@ -71,22 +69,17 @@ Registry.ready.then(() => {
     const status = document.getElementById('status');
     try {
       const data = await Registry.get('getKitchenSummary');
-      document.getElementById('grand').textContent = number(data.grandTotal);
-      document.getElementById('studentTotal').textContent = number(data.studentTotal);
-      document.getElementById('groupTotal').textContent = number(data.groupTotal);
-      document.getElementById('visitorTotal').textContent = number(data.workerTotal);
+      const set = (id, v) => { document.getElementById(id).textContent = number(v); };
+      set('grand', data.grandTotal); set('studentTotal', data.studentTotal); set('memberTotal', data.memberTotal);
+      set('workerTotal', data.workerTotal); set('visitorTotal', data.visitorTotal);
       document.getElementById('schoolCount').textContent = `${(data.schools || []).length} ${Registry.labels.schools.toLowerCase()}`;
-      document.getElementById('groupsPill').textContent = Registry.program.groups.join(' · ');
-      document.getElementById('heroSub').textContent = [Registry.moduleOn('schools') && Registry.labels.schools, Registry.moduleOn('members') && Registry.labels.member, (Registry.moduleOn('workersBulk') || Registry.moduleOn('individuals')) && Registry.labels.worker, !Registry.program.visitorsInMembers && Registry.moduleOn('visitors') && 'Visitors'].filter(Boolean).join(' + ');
+      document.getElementById('groupsPill').textContent = number((data.groups || []).reduce((n, g) => n + g.total, 0)) + ' people';
+      document.getElementById('heroSub').textContent = [Registry.moduleOn('schools') && Registry.labels.student, Registry.moduleOn('members') && Registry.labels.member, Registry.moduleOn('individuals') && Registry.labels.worker, Registry.moduleOn('visitors') && 'Visitors'].filter(Boolean).join(' + ');
       document.getElementById('schools').innerHTML = data.schools?.length
         ? data.schools.map(s => `<div class="row"><span>${safe(s.name)}</span><strong>${number(s.total)}</strong></div>`).join('')
         : '<div class="empty">Nothing registered yet.</div>';
       document.getElementById('groups').innerHTML = (data.groups || []).map(g =>
-        `<div class="row"><span>${safe(g.name)}</span><strong>${number(g.total)}</strong></div>`).join('');
-      document.getElementById('visitorsBadge').textContent = number(data.workerTotal) + ' total';
-      document.getElementById('visitors').innerHTML = (Registry.moduleOn('workersBulk') ? `<div class="row"><span>Bulk registration</span><strong>${number(data.workers?.bulkTotal)}</strong></div>
-        <div class="row"><span>Bulk breakdown<small>Male + Female</small></span><strong>${number(data.workers?.bulkMale)} + ${number(data.workers?.bulkFemale)}</strong></div>` : '')
-        + `<div class="row"><span>Individual registration</span><strong>${number(data.workers?.individualTotal)}</strong></div>`;
+        `<div class="row"><span>${safe(g.name)}</span><strong>${number(g.total)}</strong></div>`).join('') || '<div class="empty">Nothing registered yet.</div>';
       status.classList.remove('error');
       status.textContent = 'Live data · Updated ' + new Date().toLocaleTimeString();
     } catch (err) {

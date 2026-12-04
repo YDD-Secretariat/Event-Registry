@@ -2,614 +2,161 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Live Dashboard</title>
 <style>
-  :root{--accent:#4f46e5;--accent-light:#818cf8;--bg:#f8fafc;--card:#ffffff;--card-alt:#f1f5f9;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;}
-  *{box-sizing:border-box;}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    background:var(--bg);color:var(--text);
-    padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
-  
-  header{padding:16px 20px 10px;text-align:center;background:linear-gradient(135deg,#4f46e5,#4338ca);color:#fff;
-    display:flex;flex-direction:column;align-items:center;position:relative;}
-  header h1{margin:0;font-size:1.35rem;display:flex;align-items:center;justify-content:center;gap:8px;}
-  header p{color:#c7d2fe;margin:4px 0 0;font-size:0.85rem;}
-  #liveDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;
-    animation:pulse 1.6s infinite;}
-  @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.3;transform:scale(0.85);}}
-
-  .quick-nav{background:#e0e7ff;border-bottom:1px solid var(--border);padding:8px 16px;display:flex;gap:8px;
-    justify-content:center;overflow-x:auto;white-space:nowrap;font-size:0.8rem;}
-  .quick-nav a{color:var(--muted);text-decoration:none;font-weight:600;padding:5px 12px;border-radius:12px;background:#fff;transition:all 0.15s;}
-  .quick-nav a:hover{color:var(--accent);}
-  .quick-nav a.active{background:var(--accent);color:#fff;}
-
-  main{max-width:1080px;margin:0 auto;padding:16px 16px 80px;}
-
-  /* Grand Total Hero Banner */
-  .grand-hero{background:linear-gradient(135deg,#312e81,#4338ca,#4f46e5);border-radius:20px;padding:24px;
-    margin-bottom:24px;box-shadow:0 12px 30px rgba(79,70,229,0.3);position:relative;overflow:hidden;}
-  .grand-hero::after{content:'';position:absolute;top:-50%;right:-20%;width:300px;height:300px;
-    background:radial-gradient(circle,rgba(255,255,255,0.15) 0%,transparent 70%);border-radius:50%;}
-  .grand-title{font-size:0.85rem;text-transform:uppercase;letter-spacing:0.08em;color:#c7d2fe;font-weight:700;}
-  .grand-value{font-size:3.2rem;font-weight:900;color:#ffffff;line-height:1.1;margin:6px 0 16px;}
-  
-  .grand-breakdown{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;}
-  @media(min-width:640px){.grand-breakdown{grid-template-columns:repeat(4,1fr);}}
-  .grand-mini{background:rgba(0,0,0,0.22);backdrop-filter:blur(4px);padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);}
-  .grand-mini .num{font-size:1.35rem;font-weight:800;color:#fff;}
-  .grand-mini .lbl{font-size:0.72rem;color:#c7d2fe;text-transform:uppercase;font-weight:600;margin-top:2px;}
-
-  /* Gender bar */
-  .gender-bar{display:flex;height:16px;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,0.15);}
-  .gender-bar .male{background:#38bdf8;transition:width 0.4s ease;}
-  .gender-bar .female{background:#f472b6;transition:width 0.4s ease;}
-  .gender-legend{display:flex;justify-content:space-between;font-size:0.8rem;color:#e0e7ff;margin-top:6px;font-weight:600;}
-
-  /* Action buttons */
-  .export-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:20px;}
-  .export-group{display:flex;gap:8px;flex-wrap:wrap;}
-  .btn-action{background:var(--card);border:1px solid var(--border);color:var(--text);font-size:0.8rem;font-weight:600;
-    padding:8px 14px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s;}
-  .btn-action:hover{background:#eef2ff;border-color:#a5b4fc;}
-  .btn-action.primary{background:#eef2ff;border-color:var(--accent);color:#4338ca;}
-  .btn-action.primary:hover{background:var(--accent);color:#fff;}
-
-  /* Category grids */
-  .stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px;}
-  @media(min-width:640px){.stats-grid{grid-template-columns:repeat(4,1fr);}}
-  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;text-align:center;}
-  .stat-card .value{font-size:1.7rem;font-weight:800;color:var(--text);}
-  .stat-card .label{color:var(--muted);font-size:0.75rem;margin-top:4px;text-transform:uppercase;letter-spacing:0.03em;}
-  .stat-card .sub-stat{font-size:0.72rem;color:#0284c7;margin-top:4px;font-weight:600;}
-
-  .section-title{font-size:1.05rem;font-weight:800;margin:28px 0 12px;color:var(--text);display:flex;align-items:center;justify-content:space-between;}
-
-  .type-badge{display:inline-block;font-size:0.65rem;font-weight:800;padding:3px 9px;border-radius:20px;
-    letter-spacing:0.03em;vertical-align:middle;}
-  .badge-school{background:#e0e7ff;color:#4338ca;}
-  .badge-bulk{background:#ccfbf1;color:#0d9488;}
-  .badge-ind{background:#ede9fe;color:#7c3aed;}
-  .badge-vis{background:#e0f2fe;color:#0284c7;}
-
-  /* Tables */
-  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--border);margin-bottom:16px;}
-  th,td{padding:11px 13px;text-align:left;font-size:0.85rem;border-bottom:1px solid var(--border);}
-  th{background:#f1f5f9;color:var(--muted);text-transform:uppercase;font-size:0.7rem;letter-spacing:0.04em;font-weight:700;}
-  tr:last-child td{border-bottom:none;}
-  tr.clickable:hover{background:#eef2ff;cursor:pointer;}
-  td.num{text-align:center;font-weight:700;}
-  tr.total-row td{font-weight:800;color:var(--text);background:#f1f5f9;border-top:2px solid var(--border);}
-  .empty-row td{text-align:center;color:var(--muted);padding:24px;}
-
-  .search-box input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);
-    background:var(--card);color:var(--text);font-size:0.95rem;margin-bottom:12px;outline:none;}
-  .search-box input:focus{border-color:var(--accent);}
-
-  /* Station list */
-  .station-list{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
-  .station-row{display:flex;justify-content:space-between;padding:10px 14px;font-size:0.85rem;border-bottom:1px solid var(--border);}
-  .station-row:last-child{border-bottom:none;}
-  .station-row b{color:var(--text);}
-
-  /* Detail modal */
-  .detail-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(4px);display:none;
-    align-items:center;justify-content:center;padding:16px;z-index:100;}
-  .detail-overlay.show{display:flex;}
-  .detail-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px;max-width:440px;width:100%;}
-  .detail-card h3{margin-top:0;color:var(--text);font-size:1.2rem;}
-  .detail-row{display:flex;justify-content:space-between;font-size:0.88rem;padding:7px 0;border-bottom:1px solid var(--border);}
-  .detail-row span:first-child{color:var(--muted);}
-  .close-btn{margin-top:16px;width:100%;padding:13px;border:none;border-radius:10px;background:var(--accent);
-    color:#fff;font-weight:700;cursor:pointer;}
+  :root{--ink:#193047;--muted:#62788c;--line:#dce8ea;--bg:#f6faf9;--teal:#117b78;--soft:#e4f5f1;--worker:#7c3aed;--member:#0d9488;--visitor:#d97706;--male:#2563eb;--female:#db2777;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:18px max(18px,calc((100vw - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .eyebrow{color:var(--teal);font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+  h1{font-size:clamp(1.3rem,4vw,1.9rem);margin:3px 0 0} .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tools a,.tools button{border:1px solid #bad8d4;background:#fff;color:var(--teal);border-radius:9px;padding:8px 13px;font-weight:700;font-size:.85rem;cursor:pointer;text-decoration:none}
+  .live{font-size:.78rem;color:var(--muted);display:flex;align-items:center;gap:6px} .dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 #22c55e88;animation:p 2s infinite} .dot.off{background:#ef4444;animation:none}
+  @keyframes p{70%{box-shadow:0 0 0 9px #22c55e00}100%{box-shadow:0 0 0 0 #22c55e00}}
+  main{max-width:1180px;margin:auto;padding:22px 18px 60px}
+  .hero{background:linear-gradient(125deg,#087b76,#20677d);color:#fff;border-radius:20px;padding:26px 30px;box-shadow:0 14px 36px #0a5f691c}
+  .hero span{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;opacity:.88;font-weight:750}
+  .hero strong{display:block;font-size:clamp(3rem,9vw,5.2rem);line-height:1.1;margin:4px 0 12px;font-variant-numeric:tabular-nums}
+  .gbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#ffffff30} .gbar i{display:block;height:100%}
+  .glegend{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:.82rem;color:#e0fbf7}
+  .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0}
+  .metric{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;border-top:4px solid var(--c)}
+  .metric .label{color:var(--muted);font-size:.82rem;font-weight:700} .metric .number{font-size:2rem;font-weight:850;margin:3px 0;font-variant-numeric:tabular-nums} .metric small{color:var(--muted);font-size:.78rem}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;align-items:start}
+  section{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:16px} .grid section{margin:0}
+  .head{padding:18px 20px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap} h2{font-size:1.05rem;margin:0}
+  .pill{background:var(--soft);color:#08766f;border-radius:99px;padding:5px 10px;font-size:.74rem;font-weight:800}
+  .body{padding:0 20px 16px} .empty{color:var(--muted);padding:6px 0 14px;font-size:.9rem}
+  table{width:100%;border-collapse:collapse;font-size:.88rem} th,td{padding:10px 8px;text-align:right;border-top:1px solid #eaf0f1;white-space:nowrap} th:first-child,td:first-child{text-align:left;white-space:normal}
+  th{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;font-weight:800;cursor:default} th.s{cursor:pointer} th.s:hover{color:var(--teal)}
+  td b{font-variant-numeric:tabular-nums} tr.tot td{font-weight:850;background:#f6faf9}
+  .scroll{overflow-x:auto;max-height:520px;overflow-y:auto}
+  .bars .b{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:.86rem} .bars .n{width:110px;flex:none;overflow-wrap:anywhere} .bars .t{flex:1;background:#eef4f4;border-radius:99px;height:10px;overflow:hidden} .bars .t i{display:block;height:100%;background:var(--teal);border-radius:99px} .bars .v{width:44px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+  .hours{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:10px} .hours .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:.68rem;color:var(--muted)} .hours .c i{display:block;width:100%;background:linear-gradient(#20a39e,#117b78);border-radius:6px 6px 0 0;min-height:2px} .hours .c b{font-size:.7rem;color:var(--ink)}
+  .feed .f{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #eaf0f1;font-size:.88rem;align-items:center} .feed small{color:var(--muted)}
+  .chip{display:inline-block;font-size:.66rem;font-weight:800;padding:3px 8px;border-radius:20px;color:#fff;margin-right:6px;background:var(--c)}
+  input.search{width:100%;max-width:280px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:.9rem}
+  details{padding:0 20px 16px} summary{cursor:pointer;font-weight:700;color:var(--teal);font-size:.9rem;padding:6px 0} .pending{columns:2;column-gap:24px;font-size:.84rem;margin-top:8px} .pending div{break-inside:avoid;padding:3px 0}
+  .prog{height:10px;background:#eef4f4;border-radius:99px;overflow:hidden;margin:2px 0 10px} .prog i{display:block;height:100%;background:var(--teal)}
+  .err{color:#ae3434;font-size:.85rem;padding:0 20px 12px}
+  @media(max-width:860px){.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.pending{columns:1}}
 </style>
 </head>
-<body>
+<body data-module="">
 <header>
-  <h1><span id="liveDot"></span><span data-program-name></span> — Live Dashboard</h1>
-  <p><span data-program-tagline></span> · Last updated: <span id="lastUpdated">—</span></p>
+  <div><div class="eyebrow"><span data-program-name></span> · Live</div><h1>Dashboard</h1></div>
+  <div class="tools"><span class="live"><span class="dot" id="dot"></span><span id="status">Connecting…</span></span>
+    <button id="csvPeople" type="button">⬇ Attendees CSV</button><button id="csvSchools" type="button">⬇ Schools CSV</button>
+    <a href="dashboard-kitchen.html">🍽 Kitchen view</a><a href="index.html">← Home</a></div>
 </header>
-
-<div class="quick-nav" id="nav"></div>
-
 <main>
-
-  <!-- Grand Total Summary Hero -->
-  <div class="grand-hero">
-    <div class="grand-title">🌟 Grand Total Attendance (All Channels)</div>
-    <div class="grand-value" id="grandTotal">0</div>
-
-    <div class="grand-breakdown">
-      <div class="grand-mini" data-mod="schools">
-        <div class="num" id="grandStudents">0</div>
-        <div class="lbl"><span data-l="student">Students</span> (<span data-l="schools">Schools</span>)</div>
-      </div>
-      <div class="grand-mini" data-mod="members">
-        <div class="num" id="grandMembers">0</div>
-        <div class="lbl" id="lblMembers">Members</div>
-      </div>
-      <div class="grand-mini" data-mod="workersBulk,individuals">
-        <div class="num" id="grandWorkers">0</div>
-        <div class="lbl"><span data-l="worker">Workers</span></div>
-      </div>
-      <div class="grand-mini" data-mod="visitors">
-        <div class="num" id="grandVisitors">0</div>
-        <div class="lbl" id="lblVisitors">Visitors</div>
-      </div>
-    </div>
-
-    <div>
-      <div class="gender-bar">
-        <div class="male" id="grandBarMale" style="width:50%"></div>
-        <div class="female" id="grandBarFemale" style="width:50%"></div>
-      </div>
-      <div class="gender-legend">
-        <span id="grandLegendMale">👨 Male: 0 (0%)</span>
-        <span id="grandLegendFemale">👩 Female: 0 (0%)</span>
-      </div>
-    </div>
+  <div class="hero"><span>Grand total · everyone registered</span><strong id="grand">—</strong>
+    <div class="gbar" id="gbar"></div><div class="glegend" id="glegend"></div></div>
+  <div class="cards" id="cards"></div>
+  <div class="grid">
+    <section><div class="head"><h2>Registrations by hour</h2><span class="pill" id="hoursPill"></span></div><div class="body"><div class="hours" id="hours"></div></div></section>
+    <section><div class="head"><h2>Groups</h2><span class="pill" id="groupsPill"></span></div><div class="body scroll"><table id="groups"></table></div></section>
   </div>
-
-  <!-- Export Bar -->
-  <div class="export-bar">
-    <div style="font-size:0.85rem;font-weight:700;color:var(--muted);">Data Actions & Backups:</div>
-    <div class="export-group">
-      <button class="btn-action primary" id="btnFull">📊 Full Summary CSV</button>
-      <button class="btn-action" id="btnSchools" data-mod="schools">📝 <span data-l="schools">Schools</span> CSV</button>
-      <button class="btn-action" id="btnMembers" data-mod="members">🙋 <span data-l="member">Members</span> CSV</button>
-      <button class="btn-action" id="btnVisitors" data-mod="visitors">👋 Visitors CSV</button>
-    </div>
+  <div class="grid">
+    <section id="visSec"><div class="head"><h2>Visitors by location</h2><span class="pill" id="visPill"></span></div><div class="body bars" id="locs"></div></section>
+    <section><div class="head"><h2>Age groups</h2></div><div class="body bars" id="ages"></div></section>
   </div>
-
-  <!-- Visitors Section -->
-  <div data-mod="visitors">
-  <div class="section-title">
-    <span><span id="visTitle">Visitors</span> <span class="type-badge badge-vis">VISITORS</span></span>
-    <span id="visitorTotalBadge" style="font-size:0.9rem;color:#0284c7;font-weight:700;">0 Total</span>
+  <section id="schoolSec"><div class="head"><h2><span data-l="schools">Schools</span></h2><input class="search" id="sq" placeholder="Search schools…" /></div>
+    <div class="body" id="dirProgress"></div>
+    <div class="body scroll"><table id="schoolTbl"></table></div>
+    <details id="pendingBox"><summary id="pendingSum"></summary><div class="pending" id="pending"></div></details>
+  </section>
+  <div class="grid">
+    <section><div class="head"><h2>Latest registrations</h2></div><div class="body feed" id="recent"></div></section>
+    <section><div class="head"><h2>By desk</h2><span class="pill" id="repoPill"></span></div><div class="body bars" id="desks"></div></section>
   </div>
-  <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
-    <div class="stat-card">
-      <div class="value" id="visTotal">0</div>
-      <div class="label">Total Visitors</div>
-    </div>
-    <div class="stat-card">
-      <div class="value" id="visMale">0</div>
-      <div class="label">👨 Male Visitors</div>
-    </div>
-    <div class="stat-card">
-      <div class="value" id="visFemale">0</div>
-      <div class="label">👩 Female Visitors</div>
-    </div>
-  </div>
-
-  <table class="compact">
-    <thead>
-      <tr><th>Time / Source</th><th>Male</th><th>Female</th><th>Total Headcount</th><th>Notes</th></tr>
-    </thead>
-    <tbody id="visitorTableBody">
-      <tr class="empty-row"><td colspan="5">Loading…</td></tr>
-    </tbody>
-  </table>
-
-  </div>
-
-<!-- Bulk Members Section -->
-  <div data-mod="members">
-  <div class="section-title">
-    <span><span data-l="member">Members</span> — by <span data-l="group">group</span> <span class="type-badge badge-bulk">BULK</span></span>
-    <span id="bulkTotalBadge" style="font-size:0.9rem;color:#0d9488;font-weight:700;">0 Total</span>
-  </div>
-  <div class="stats-grid">
-    <div class="stat-card">
-      <div class="value" id="bulkTotal">0</div>
-      <div class="label">Total <span data-l="member">Members</span></div>
-    </div>
-    <div class="stat-card">
-      <div class="value" id="bulkMale">0</div>
-      <div class="label">Male <span data-l="member">Members</span></div>
-    </div>
-    <div class="stat-card">
-      <div class="value" id="bulkFemale">0</div>
-      <div class="label">Female <span data-l="member">Members</span></div>
-    </div>
-    <div class="stat-card">
-      <div class="value" id="bulkGroupsCount">0</div>
-      <div class="label"><span data-l="group">Groups</span> counted</div>
-    </div>
-  </div>
-
-  <table class="compact">
-    <thead>
-      <tr><th><span data-l="group">Group</span></th><th>Male</th><th>Female</th><th>Total Headcount</th></tr>
-    </thead>
-    <tbody id="bulkTableBody">
-      <tr class="empty-row"><td colspan="4">Loading…</td></tr>
-    </tbody>
-  </table>
-
-  </div>
-
-<!-- Individuals / Workers Section -->
-  <div data-mod="workersBulk,individuals">
-  <div class="section-title">
-    <span><span data-l="worker">Workers</span> <span class="type-badge badge-ind">REGISTERED</span></span>
-    <span id="workerTotalBadge" style="font-size:0.9rem;color:#7c3aed;font-weight:700;">0 Registered</span>
-  </div>
-  <div class="station-list" id="workerStationList">
-    <div class="station-row"><span style="color:var(--muted);">Loading…</span></div>
-  </div>
-
-  </div>
-
-<!-- Schools Section -->
-  <div data-mod="schools">
-  <div class="section-title" style="margin-top:32px;">
-    <span><span data-l="schools">Schools</span> Registered <span class="type-badge badge-school"><span data-l="schools">SCHOOLS</span></span></span>
-    <span id="schoolTotalBadge" style="font-size:0.9rem;color:#4f46e5;font-weight:700;">0 Schools</span>
-  </div>
-  <div class="stats-grid">
-    <div class="stat-card">
-      <div class="value" id="statTotalStudents">0</div>
-      <div class="label">Total <span data-l="student">Students</span></div>
-    </div>
-    <div class="stat-card">
-      <div class="value" id="statSchools">0</div>
-      <div class="label"><span data-l="schools">Schools</span></div>
-    </div>
-    <div class="stat-card">
-      <div class="value" id="statMale">0</div>
-      <div class="label">Male <span data-l="student">Students</span></div>
-    </div>
-    <div class="stat-card">
-      <div class="value" id="statFemale">0</div>
-      <div class="label">Female <span data-l="student">Students</span></div>
-    </div>
-  </div>
-
-  <div class="search-box">
-    <input id="tableSearch" placeholder="🔍 Search name, location, or coordinator…" />
-  </div>
-  <table>
-    <thead>
-      <tr><th><span data-l="school">School</span></th><th>Location</th><th>Male</th><th>Female</th><th>Total</th><th>Station</th><th>Time</th></tr>
-    </thead>
-    <tbody id="tableBody">
-      <tr class="empty-row"><td colspan="7">Loading…</td></tr>
-    </tbody>
-  </table>
-
-</div>
-
+  <div class="err" id="err"></div>
 </main>
-
-<!-- Detail Modal -->
-<div class="detail-overlay" id="detailOverlay">
-  <div class="detail-card" id="detailCard"></div>
-</div>
-
 <script src="config.js"></script>
 <script>
 Registry.ready.then(() => {
-  let cachedData = {
-    schools: [],
-    stats: {},
-    bulk: {},
-    workers: {},
-    visitors: {}
-  };
+  const $ = id => document.getElementById(id), esc = v => Registry.esc(v), N = n => Number(n || 0).toLocaleString();
+  const C = { Worker: 'var(--worker)', Member: 'var(--member)', Visitor: 'var(--visitor)' };
+  let data = null, sort = { k: 'total', dir: -1 }, loading = false;
 
-  const fileSlug = () => Registry.program.name.replace(/[^A-Za-z0-9]+/g, '_');
-  function updateGrandTotal() {
-    const students = parseInt(cachedData.stats.totalStudents) || 0;
-    const members = parseInt(cachedData.bulk.totalMembers) || 0;
-    const workers = parseInt(cachedData.workers.totalRegisteredWorkers) || 0;
-    const visitors = parseInt(cachedData.visitors.totalVisitors) || 0;
-    
-    const vInM = Registry.program.visitorsInMembers;
-    const grand = cachedData.summary?.grandTotal ?? (students + members + workers + (vInM ? 0 : visitors));
-    document.getElementById('lblMembers').textContent = Registry.labels.member + (vInM ? ' (incl. Visitors)' : '');
-    document.getElementById('lblVisitors').textContent = vInM ? 'Visitors (in ' + Registry.labels.member + ')' : 'Visitors & Guests';
-    document.getElementById('visTitle').textContent = vInM ? 'Visitors — included under ' + Registry.labels.member : 'Visitors & Guests';
-    document.getElementById('grandTotal').textContent = grand.toLocaleString();
-    document.getElementById('grandStudents').textContent = students.toLocaleString();
-    document.getElementById('grandMembers').textContent = members.toLocaleString();
-    document.getElementById('grandWorkers').textContent = workers.toLocaleString();
-    document.getElementById('grandVisitors').textContent = visitors.toLocaleString();
+  const bars = (rows, empty) => rows.length ? (() => { const max = Math.max(...rows.map(r => r.count)); return rows.map(r =>
+    `<div class="b"><span class="n">${esc(r.name)}</span><span class="t"><i style="width:${Math.max(3, r.count / max * 100)}%"></i></span><span class="v">${N(r.count)}</span></div>`).join(''); })() : `<div class="empty">${empty}</div>`;
+  const per = (a, b) => b ? Math.round(a / b * 100) : 0;
 
-    // Grand gender breakdown
-    const sMale = parseInt(cachedData.stats.totalMale) || 0;
-    const sFem = parseInt(cachedData.stats.totalFemale) || 0;
-    const bMale = parseInt(cachedData.bulk.totalMale) || 0;
-    const bFem = parseInt(cachedData.bulk.totalFemale) || 0;
-    const vMale = parseInt(cachedData.visitors.totalMale) || 0;
-    const vFem = parseInt(cachedData.visitors.totalFemale) || 0;
+  function render(d) {
+    data = d; const P = d.people, S = d.students, m = Registry.moduleOn.bind(Registry);
+    $('grand').textContent = N(d.grandTotal);
+    const male = S.male + P.male, female = S.female + P.female, unk = P.unknown, all = male + female + unk || 1;
+    $('gbar').innerHTML = `<i style="width:${male / all * 100}%;background:#60a5fa"></i><i style="width:${female / all * 100}%;background:#f472b6"></i><i style="width:${unk / all * 100}%;background:#cbd5e1"></i>`;
+    $('glegend').innerHTML = `<span>● Male ${N(male)} (${per(male, all)}%)</span><span>● Female ${N(female)} (${per(female, all)}%)</span>${unk ? `<span>● Not recorded ${N(unk)}</span>` : ''}`;
 
-    const totMale = sMale + bMale + Number(cachedData.workers.workersMinisters?.bulkMale || 0) + (vInM ? 0 : vMale);
-    const totFemale = sFem + bFem + Number(cachedData.workers.workersMinisters?.bulkFemale || 0) + (vInM ? 0 : vFem);
-    const totalGendered = totMale + totFemale || 1;
+    const cards = [];
+    if (m('schools')) cards.push(['var(--male)', Registry.labels.student, S.total, `${N(S.schools)} ${Registry.labels.schools.toLowerCase()} · ${N(S.male)} M / ${N(S.female)} F`]);
+    if (m('individuals')) cards.push(['var(--worker)', Registry.labels.worker, d.categories.Worker.total, `${N(d.categories.Worker.male)} M / ${N(d.categories.Worker.female)} F`]);
+    if (m('members')) cards.push(['var(--member)', Registry.labels.member, d.categories.Member.total, `${N(d.categories.Member.male)} M / ${N(d.categories.Member.female)} F`]);
+    if (m('visitors')) cards.push(['var(--visitor)', 'Visitors', d.categories.Visitor.total, `${N(d.categories.Visitor.male)} M / ${N(d.categories.Visitor.female)} F`]);
+    $('cards').innerHTML = cards.map(c => `<div class="metric" style="--c:${c[0]}"><div class="label">${esc(c[1])}</div><div class="number">${N(c[2])}</div><small>${esc(c[3])}</small></div>`).join('');
 
-    const malePct = Math.round((totMale / totalGendered) * 100);
-    document.getElementById('grandBarMale').style.width = malePct + '%';
-    document.getElementById('grandBarFemale').style.width = (100 - malePct) + '%';
-    document.getElementById('grandLegendMale').textContent = `👨 Male: ${totMale.toLocaleString()} (${malePct}%)`;
-    document.getElementById('grandLegendFemale').textContent = `👩 Female: ${totFemale.toLocaleString()} (${100 - malePct}%)`;
+    const mx = Math.max(1, ...d.timeline.map(t => t.count));
+    $('hours').innerHTML = d.timeline.length ? d.timeline.map(t => `<div class="c"><b>${t.count || ''}</b><i style="height:${t.count / mx * 100}%"></i>${String(t.hour).padStart(2, '0')}h</div>`).join('') : '<div class="empty">No registrations yet.</div>';
+    $('hoursPill').textContent = N(P.total) + ' people';
+
+    const gs = d.groups.filter(g => m('individuals') || m('members'));
+    $('groupsPill').textContent = gs.length + ' groups';
+    $('groups').innerHTML = `<tr><th>${esc(Registry.labels.group)}</th><th>${esc(Registry.labels.worker)}</th><th>${esc(Registry.labels.member)}</th><th>M</th><th>F</th><th>Total</th></tr>`
+      + gs.map(g => `<tr><td>${esc(g.name)}</td><td>${N(g.Worker)}</td><td>${N(g.Member)}</td><td>${N(g.male)}</td><td>${N(g.female)}</td><td><b>${N(g.total)}</b></td></tr>`).join('')
+      + `<tr class="tot"><td>Total</td><td>${N(d.categories.Worker.total)}</td><td>${N(d.categories.Member.total)}</td><td>${N(d.categories.Worker.male + d.categories.Member.male)}</td><td>${N(d.categories.Worker.female + d.categories.Member.female)}</td><td>${N(d.categories.Worker.total + d.categories.Member.total)}</td></tr>`;
+
+    $('visSec').style.display = m('visitors') ? '' : 'none';
+    $('visPill').textContent = N(d.categories.Visitor.total) + ' visitors';
+    $('locs').innerHTML = bars(d.visitorsByLocation, 'No visitors yet.');
+    $('ages').innerHTML = bars(d.ageGroups, 'No age groups recorded yet.');
+
+    $('schoolSec').style.display = m('schools') ? '' : 'none';
+    const dir = d.directory;
+    $('dirProgress').innerHTML = dir.listed ? `<div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:4px"><span><b>${N(dir.arrived)}</b> of ${N(dir.listed)} listed ${esc(Registry.labels.schools.toLowerCase())} have registered</span><span>${N(S.total)} of ${N(dir.expectedStudents)} expected</span></div><div class="prog"><i style="width:${per(dir.arrived, dir.listed)}%"></i></div>` : '';
+    $('pendingBox').style.display = dir.pending.length ? '' : 'none';
+    $('pendingSum').textContent = `Not yet registered (${dir.pending.length})`;
+    $('pending').innerHTML = dir.pending.map(p => `<div>${esc(p.name)}${p.expected ? ` <small style="color:var(--muted)">· ${N(p.expected)} expected</small>` : ''}</div>`).join('');
+    renderSchools();
+
+    $('recent').innerHTML = d.recent.length ? d.recent.map(r => `<div class="f"><span><span class="chip" style="--c:${C[r.category] || '#64748b'}">${esc(r.category)}</span><b>${esc(r.name)}</b><br><small>${esc(r.detail || '')}</small></span><small>${new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div>`).join('') : '<div class="empty">Nobody yet.</div>';
+    $('desks').innerHTML = bars(d.desks, 'No registrations yet.');
+    $('repoPill').textContent = N(d.repository) + ' in people list';
+    $('dot').className = 'dot'; $('status').textContent = 'Live · updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); $('err').textContent = '';
   }
 
-  function renderStats(stats) {
-    cachedData.stats = stats || {};
-    document.getElementById('statTotalStudents').textContent = stats.totalStudents || 0;
-    document.getElementById('statSchools').textContent = stats.totalSchools || 0;
-    document.getElementById('statMale').textContent = stats.totalMale || 0;
-    document.getElementById('statFemale').textContent = stats.totalFemale || 0;
-    document.getElementById('schoolTotalBadge').textContent = `${stats.totalSchools || 0} Schools (${stats.totalStudents || 0} Students)`;
-    updateGrandTotal();
+  function renderSchools() {
+    if (!data) return;
+    const q = $('sq').value.trim().toLowerCase();
+    const rows = data.schools.filter(s => !q || (s.name + ' ' + s.location + ' ' + s.coordinator).toLowerCase().includes(q))
+      .sort((a, b) => { const x = a[sort.k], y = b[sort.k]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sort.dir; });
+    const th = (k, t) => `<th class="s" data-k="${k}">${t}${sort.k === k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+    const tot = rows.reduce((n, s) => ({ male: n.male + s.male, female: n.female + s.female, total: n.total + s.total }), { male: 0, female: 0, total: 0 });
+    $('schoolTbl').innerHTML = `<tr>${th('name', 'Name')}${th('location', 'Location')}${th('male', 'M')}${th('female', 'F')}${th('total', 'Total')}${th('photos', '📷')}</tr>`
+      + (rows.map(s => `<tr><td>${esc(s.name)}<br><small style="color:var(--muted)">${esc([s.coordinator, s.phone].filter(Boolean).join(' · '))}</small></td><td>${esc(s.location || '—')}</td><td>${N(s.male)}</td><td>${N(s.female)}</td><td><b>${N(s.total)}</b></td><td>${s.photos || '—'}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="empty">Nothing registered yet.</td></tr>')
+      + (rows.length ? `<tr class="tot"><td>Total (${rows.length})</td><td></td><td>${N(tot.male)}</td><td>${N(tot.female)}</td><td>${N(tot.total)}</td><td></td></tr>` : '');
+    $('schoolTbl').querySelectorAll('th.s').forEach(h => h.onclick = () => { sort = { k: h.dataset.k, dir: sort.k === h.dataset.k ? -sort.dir : (h.dataset.k === 'name' || h.dataset.k === 'location' ? 1 : -1) }; renderSchools(); });
   }
-
-  function renderBulkStats(bulk) {
-    cachedData.bulk = bulk || {};
-    document.getElementById('bulkTotal').textContent = bulk.totalMembers || 0;
-    document.getElementById('bulkMale').textContent = bulk.totalMale || 0;
-    document.getElementById('bulkFemale').textContent = bulk.totalFemale || 0;
-    document.getElementById('bulkTotalBadge').textContent = `${bulk.totalMembers || 0} Members`;
-
-    const tbody = document.getElementById('bulkTableBody');
-    const groups = bulk.groups || [];
-    document.getElementById('bulkGroupsCount').textContent = groups.length;
-    if (!groups.length) {
-      tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Nothing registered yet.</td></tr>';
-      return;
-    }
-    const rows = groups.map(g => `
-      <tr>
-        <td><b>${Registry.esc(g.group)}</b></td>
-        <td class="num">${g.male || 0}</td>
-        <td class="num">${g.female || 0}</td>
-        <td class="num"><b>${g.count || 0}</b></td>
-      </tr>
-    `).join('');
-    tbody.innerHTML = rows + `
-      <tr class="total-row">
-        <td>Total ${Registry.labels.member}${Registry.program.visitorsInMembers ? ' (including Visitors)' : ''}</td>
-        <td class="num">${bulk.totalMale || 0}</td>
-        <td class="num">${bulk.totalFemale || 0}</td>
-        <td class="num">${bulk.totalMembers || 0}</td>
-      </tr>
-    `;
-    updateGrandTotal();
-  }
-
-  function renderVisitorStats(vis) {
-    cachedData.visitors = vis || {};
-    const total = vis.totalVisitors || 0;
-    const male = vis.totalMale || 0;
-    const female = vis.totalFemale || 0;
-
-    document.getElementById('visTotal').textContent = total;
-    document.getElementById('visMale').textContent = male;
-    document.getElementById('visFemale').textContent = female;
-    document.getElementById('visitorTotalBadge').textContent = `${total} Visitors`;
-
-    const tbody = document.getElementById('visitorTableBody');
-    const visitorsList = vis.visitors || [];
-    if (!visitorsList.length && !total) {
-      tbody.innerHTML = '<tr class="empty-row"><td colspan="5">No visitors registered yet.</td></tr>';
-      updateGrandTotal();
-      return;
-    }
-
-    const rows = visitorsList.map(v => {
-      const m = parseInt(v.Male) || 0;
-      const f = parseInt(v.Female) || 0;
-      const tot = parseInt(v.Total) || (m + f);
-      const timeStr = v.RegisteredAt ? new Date(v.RegisteredAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : 'Today';
-      return `
-        <tr>
-          <td>${timeStr}</td>
-          <td class="num">${m}</td>
-          <td class="num">${f}</td>
-          <td class="num"><b>${tot}</b></td>
-          <td>${v.Notes ? Registry.esc(v.Notes) : '<span style="color:var(--muted)">—</span>'}</td>
-        </tr>
-      `;
-    }).join('');
-
-    tbody.innerHTML = rows + `
-      <tr class="total-row">
-        <td>Total Visitors</td>
-        <td class="num">${male}</td>
-        <td class="num">${female}</td>
-        <td class="num">${total}</td>
-        <td></td>
-      </tr>
-    `;
-    updateGrandTotal();
-  }
-
-  function renderWorkerStats(workers) {
-    cachedData.workers = workers || {};
-    const summary = workers.workersMinisters || {};
-    document.getElementById('workerTotalBadge').textContent = `${summary.total || 0} Registered`;
-    const rows = [];
-    if (Registry.moduleOn('workersBulk')) {
-      rows.push(`<div class="station-row"><span>Bulk registration</span><b>${summary.bulkTotal || 0}</b></div>`);
-      rows.push(`<div class="station-row"><span>Bulk male / female</span><b>${summary.bulkMale || 0} / ${summary.bulkFemale || 0}</b></div>`);
-    }
-    rows.push(`<div class="station-row"><span>Individual registration</span><b>${summary.individualTotal || 0}</b></div>`);
-    (workers.byStation || []).forEach(s => rows.push(`<div class="station-row"><span style="padding-left:14px;color:var(--muted);">${Registry.esc(s.station || '—')}</span><b>${s.count}</b></div>`));
-    document.getElementById('workerStationList').innerHTML = rows.join('');
-    updateGrandTotal();
-  }
-
-  function renderTable(schools) {
-    cachedData.schools = schools || [];
-    const tbody = document.getElementById('tableBody');
-    if (!schools.length) {
-      tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Nothing registered yet.</td></tr>';
-      return;
-    }
-    const sorted = schools.slice().sort((a,b) => new Date(b.Timestamp || 0) - new Date(a.Timestamp || 0));
-    tbody.innerHTML = sorted.map((s, i) => `
-      <tr class="clickable" data-idx="${schools.indexOf(s)}">
-        <td><b>${Registry.esc(s.SchoolName)}</b></td>
-        <td>${Registry.esc(s.Location || '—')}</td>
-        <td class="num">${s.Male || 0}</td>
-        <td class="num">${s.Female || 0}</td>
-        <td class="num"><b>${s.Total || 0}</b></td>
-        <td>${Registry.esc(s.Station || '—')}</td>
-        <td>${s.Timestamp ? new Date(s.Timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '—'}</td>
-      </tr>
-    `).join('');
-    [...tbody.querySelectorAll('tr.clickable')].forEach(row => {
-      row.addEventListener('click', () => showDetail(schools[parseInt(row.dataset.idx)]));
-    });
-  }
-
-  function showDetail(s) {
-    document.getElementById('detailCard').innerHTML = `
-      <h3>${Registry.esc(s.SchoolName)}</h3>
-      <div class="detail-row"><span>Location</span><span>${Registry.esc(s.Location || '—')}</span></div>
-      <div class="detail-row"><span>Coordinator</span><span>${Registry.esc(s.CoordinatorName || '—')}</span></div>
-      <div class="detail-row"><span>Phone</span><span>${Registry.esc(s.CoordinatorPhone || '—')}</span></div>
-      <div class="detail-row"><span>Male Students</span><span>${s.Male || 0}</span></div>
-      <div class="detail-row"><span>Female Students</span><span>${s.Female || 0}</span></div>
-      <div class="detail-row"><span>Total Students</span><span><b>${s.Total || 0}</b></span></div>
-      <div class="detail-row"><span>Station</span><span>${Registry.esc(s.Station || '—')}</span></div>
-      <div class="detail-row"><span>Registered Time</span><span>${s.Timestamp ? new Date(s.Timestamp).toLocaleString() : '—'}</span></div>
-      <div class="detail-row"><span>Photos Uploaded</span><span>${s.PhotoCount || 0}</span></div>
-      <button class="close-btn" id="closeDetail">Close</button>
-    `;
-    document.getElementById('detailOverlay').classList.add('show');
-    document.getElementById('closeDetail').onclick = () =>
-      document.getElementById('detailOverlay').classList.remove('show');
-  }
-
-  document.getElementById('tableSearch').addEventListener('input', (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    const schools = cachedData.schools || [];
-    const filtered = q ? schools.filter(s => 
-      String(s.SchoolName || '').toLowerCase().includes(q) ||
-      String(s.Location || '').toLowerCase().includes(q) ||
-      String(s.CoordinatorName || '').toLowerCase().includes(q)
-    ) : schools;
-    renderTable(filtered);
-  });
+  $('sq').addEventListener('input', renderSchools);
 
   async function refresh() {
-    try {
-      const [statsRes, schoolsRes, bulkRes, workerRes, visRes, summaryRes] = await Promise.all([
-        Registry.get('getStats'),
-        Registry.get('getSchools'),
-        Registry.get('getBulkStats'),
-        Registry.get('getWorkerStats'),
-        Registry.get('getVisitorStats'),
-        Registry.get('getKitchenSummary')
-      ]);
-      cachedData.summary = summaryRes;
-      renderStats(statsRes);
-      renderTable(schoolsRes.schools || []);
-      renderBulkStats({
-        totalMembers: summaryRes.memberTotal,
-        totalMale: summaryRes.groups.reduce((sum, g) => sum + Number(g.male || 0), 0),
-        totalFemale: summaryRes.groups.reduce((sum, g) => sum + Number(g.female || 0), 0),
-        groups: summaryRes.groups.map(g => ({ group: g.name, male: g.male, female: g.female, count: g.total }))
-      });
-      renderWorkerStats(workerRes);
-      renderVisitorStats(visRes);
-      document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
-    } catch (e) {
-      document.getElementById('lastUpdated').textContent = 'Cached (Offline)';
-    }
+    if (loading) return; loading = true;
+    try { render(await Registry.get('getDashboard')); }
+    catch (e) { $('dot').className = 'dot off'; $('status').textContent = 'Offline'; $('err').textContent = 'Could not load live data. ' + (e.message || ''); }
+    finally { loading = false; }
   }
-
-  // --- CSV Export Utilities ---
-  function downloadCSV(filename, content) {
-    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.setAttribute('download', filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }
-
-  function exportFullSummaryCSV() {
-    const lines = [
-      [Registry.program.name.toUpperCase() + " - EVENT ATTENDANCE REPORT"],
-      ["Generated At", new Date().toLocaleString()],
-      [],
-      ["CATEGORY", "MALE", "FEMALE", "TOTAL"],
-      [Registry.labels.student + " (" + Registry.labels.schools + ")", cachedData.stats.totalMale || 0, cachedData.stats.totalFemale || 0, cachedData.stats.totalStudents || 0],
-      [Registry.labels.member + (Registry.program.visitorsInMembers ? " (including " + Registry.program.otherGroup + " / Visitors)" : ""), cachedData.bulk.totalMale || 0, cachedData.bulk.totalFemale || 0, cachedData.bulk.totalMembers || 0],
-      [Registry.labels.worker + " — Bulk", cachedData.workers.workersMinisters?.bulkMale || 0, cachedData.workers.workersMinisters?.bulkFemale || 0, cachedData.workers.workersMinisters?.bulkTotal || 0],
-      [Registry.labels.worker + " — Individual", "—", "—", cachedData.workers.workersMinisters?.individualTotal || 0],
-      ...(Registry.program.visitorsInMembers ? [] : [["Visitors / Guests", cachedData.visitors.totalMale || 0, cachedData.visitors.totalFemale || 0, cachedData.visitors.totalVisitors || 0]]),
-      [],
-      ["GRAND TOTAL ATTENDANCE", "", "", cachedData.summary?.grandTotal || 0]
-    ];
-    const csv = lines.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-    downloadCSV(`${fileSlug()}_Summary_${new Date().toISOString().slice(0,10)}.csv`, csv);
-  }
-
-  function exportSchoolsCSV() {
-    const schools = cachedData.schools || [];
-    const headers = ["School Name", "Location", "Coordinator Name", "Coordinator Phone", "Male", "Female", "Total", "Station", "Timestamp"];
-    const rows = schools.map(s => [
-      s.SchoolName || "",
-      s.Location || "",
-      s.CoordinatorName || "",
-      s.CoordinatorPhone || "",
-      s.Male || 0,
-      s.Female || 0,
-      s.Total || 0,
-      s.Station || "",
-      s.Timestamp || ""
-    ]);
-    const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-    downloadCSV(`${fileSlug()}_Schools_${new Date().toISOString().slice(0,10)}.csv`, csv);
-  }
-
-  function exportMembersCSV() {
-    const groups = cachedData.bulk.groups || [];
-    const headers = ["Group", "Male", "Female", "Total Headcount"];
-    const rows = groups.map(g => [g.group, g.male || 0, g.female || 0, g.count || 0]);
-    const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-    downloadCSV(`${fileSlug()}_Members_Bulk_${new Date().toISOString().slice(0,10)}.csv`, csv);
-  }
-
-  function exportVisitorsCSV() {
-    const visitors = (cachedData.visitors && cachedData.visitors.visitors) || [];
-    const headers = ["Category", "Male", "Female", "Total", "Notes", "Station", "RegisteredAt"];
-    const rows = visitors.map(v => [
-      v.Category || "Visitor",
-      v.Male || 0,
-      v.Female || 0,
-      v.Total || ((v.Male||0)+(v.Female||0)),
-      v.Notes || "",
-      v.Station || "",
-      v.RegisteredAt || ""
-    ]);
-    const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-    downloadCSV(`${fileSlug()}_Visitors_${new Date().toISOString().slice(0,10)}.csv`, csv);
-  }
-
-  document.getElementById('btnFull').onclick = exportFullSummaryCSV;
-  document.getElementById('btnSchools').onclick = exportSchoolsCSV;
-  document.getElementById('btnMembers').onclick = exportMembersCSV;
-  document.getElementById('btnVisitors').onclick = exportVisitorsCSV;
-  refresh();
-  let refreshTimer = setInterval(refresh, 9000);
-
-  // Pause polling when tab is not visible to prevent network congestion across multiple devices
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      clearInterval(refreshTimer);
-    } else {
-      refresh();
-      clearInterval(refreshTimer);
-      refreshTimer = setInterval(refresh, 9000);
-    }
-  });
+  const csv = (name, rows) => { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name }); a.click(); URL.revokeObjectURL(url); };
+  const stamp = () => Registry.program.id + '-' + new Date().toISOString().slice(0, 10);
+  $('csvSchools').onclick = () => data && csv('schools-' + stamp() + '.csv', [['School', 'Location', 'Coordinator', 'Phone', 'Male', 'Female', 'Total', 'Desk', 'Photos']]
+    .concat(data.schools.map(s => [s.name, s.location, s.coordinator, s.phone, s.male, s.female, s.total, s.station, s.photos])));
+  $('csvPeople').onclick = async () => { const r = (await Registry.get('getAttendees')).attendees;
+    csv('attendees-' + stamp() + '.csv', [['Name', 'Type', 'Group', 'Location', 'Gender', 'Age group', 'Desk', 'Registered at']].concat(r.map(p => [p.name, p.category, p.group, p.location, p.gender, p.ageGroup, p.desk, p.at]))); };
+  refresh(); setInterval(refresh, 15000);
 });
 </script>
 </body>

@@ -54,13 +54,11 @@
       <h2>Pages to show</h2>
       <div class="grid">
         <label class="chk"><input type="checkbox" id="f_mod_schools" /> Schools</label>
-        <label class="chk"><input type="checkbox" id="f_mod_members" /> Members (bulk)</label>
+        <label class="chk"><input type="checkbox" id="f_mod_members" /> Members</label>
         <label class="chk"><input type="checkbox" id="f_mod_visitors" /> Visitors</label>
-        <label class="chk"><input type="checkbox" id="f_mod_workers_bulk" /> Workers (bulk)</label>
-        <label class="chk"><input type="checkbox" id="f_mod_individuals" /> Individual check-in</label>
+        <label class="chk"><input type="checkbox" id="f_mod_individuals" /> Workers</label>
         <label class="chk"><input type="checkbox" id="f_mod_uploads" /> Photo uploads</label>
       </div>
-      <label class="chk"><input type="checkbox" id="f_visitors_in_members" /> Count visitors inside Members (under the catch-all group)</label>
       <h2>Wording</h2>
       <div class="grid">
         <label>Members <input id="f_member_label" type="text" placeholder="Members" /></label>
@@ -81,7 +79,7 @@
 (() => {
   const $ = id => document.getElementById(id), esc = v => Registry.esc(v);
   const TEXT = ['id','name','tagline','groups','other_group','status','accent','member_label','worker_label','school_label','student_label','group_label','station_hint'];
-  const BOOL = ['visitors_in_members','mod_schools','mod_members','mod_visitors','mod_workers_bulk','mod_individuals','mod_uploads'];
+  const BOOL = ['mod_schools','mod_members','mod_visitors','mod_individuals','mod_uploads'];
   let pin = sessionStorage.getItem('registry_admin_pin') || '', programs = [];
 
   function msg(t, ok) { const m = $('msg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); }
